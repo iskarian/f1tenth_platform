@@ -66,6 +66,11 @@ See [Using Pixi for Robotics](https://pixi.prefix.dev/latest/robotics/) for a br
 ### Define your environment
 Use this one (#TODO) or follow [an example](https://github.com/ruben-arts/ros_workspace) and make your own.
 
+> If your workspace contains packages of your own, you must either
+> - define them as pixi packages (so `pixi install` installs them); or
+> - build on the Jetson with `colcon build`, `source install/local_setup.sh`.
+> Do not do both! One will silently shadow the other.
+
 ### Deploy to a Jetson with internet access
 
 Assuming that you've copied your environment to `~/ros_ws` on the Jetson:
@@ -92,6 +97,7 @@ ssh user@robot
 (robot) source activate.sh
 (robot) ros2 launch ...
 ```
+
 
 # Installed tools
 
