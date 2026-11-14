@@ -1,0 +1,10 @@
+# Automatically installed by f1tenth_setup
+
+[Security]
+Passphrase=YOUR_WIFI_PASSWORD
+
+[Settings]
+AutoConnect=true
+
+[General]
+SendHostname=true
