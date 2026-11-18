@@ -1,9 +1,8 @@
 # Automatically installed by f1tenth_setup
 
 # PS4 and PS5 controllers have the same button numbers, so we can map them to the same name
+ATTRS{name}=="*DualSense*", ATTRS{capabilities/ff}=="?*", \
+  KERNEL=="js[0-9]*",    SYMLINK+="input/controller", TAG+="uaccess", MODE="0660"
+ATTRS{name}=="*DualSense*", ATTRS{capabilities/ff}=="?*", \
+  KERNEL=="event[0-9]*", SYMLINK+="input/controller-ff", TAG+="uaccess", MODE="0660"
 
-# PS5 over bluetooth 
-ACTION!="remove", KERNEL=="hidraw*", KERNELS=="*054C:0CE6*", MODE="0660", TAG+="uaccess" GROUP="plugdev", SYMLINK+="input/controller"
-
-# PS4 over bluetooth
-ACTION!="remove", KERNEL=="hidraw*", KERNELS=="*054C:05C4*", MODE="0660", TAG+="uaccess" GROUP="plugdev", SYMLINK+="input/controller"
