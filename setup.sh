@@ -22,7 +22,7 @@ apt update
 apt install -y iwd fwupd curl wget nano vim evtest
 
 # Ethernet port setup
-install -m 644 -t /etc/systemd/network conf/network/*
+install -m 644 -t /etc/netplan conf/netplan/*
 # Wifi
 install -m 600 -t /var/lib/iwd conf/iwd/*.psk
 install -m 644 conf/iwd/main.conf /etc/iwd/main.conf
@@ -56,8 +56,7 @@ apt upgrade -y
 # TODO: make this idempotent
 curl -fsSL https://pixi.sh/install.sh | PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 bash
 
-usermod -a -G dialout -G plugdev "$SUDO_USER"
+usermod -a -G dialout -G input "$SUDO_USER"
 
 # TODO:
-#  - automatically assign ip to Hokuyo
 #  - maxn super: cat /etc/nvpmodel.conf; sudo nvpmodel -m <mode>
