@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
 # ######## Jetson Setup ########
 # 
@@ -12,51 +12,106 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-# Show all commands that run from this point on
-set -x
+# Any unhandled failure ends the script with an explanation 
+on_err() {                       # $1 = line number of the failing command
+    local rc=$? line=$1
+    trap - ERR                   # don't recurse if this handler itself fails
+    set +x                       # keep the message readable
+    printf '\n' >&2
+    printf '!! setup failed (exit %d) at line %s\n' "$rc" "$line" >&2
+    printf '   command: %s\n\n' "$BASH_COMMAND" >&2
+    printf 'Fix the cause above, then run:\n' >&2
+    printf '    sudo %s\n' "$0" >&2
+    exit "$rc"
+}
+trap 'on_err "$LINENO"' ERR
+
+prompt() {           # prompt <question> <default y|n>
+    local a
+    read -r -p "$1 " a || return 1
+    a=${a:-$2}
+    [[ ${a:0:1} == [yY] ]]
+}
+
+purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that aren't installed
+    local pkgs
+    pkgs=$(dpkg-query -W -f='${Package}\n' "$@" 2>/dev/null || true)
+    [ -n "$pkgs" ] || return 0
+    apt purge --auto-remove --show-progress -y $pkgs
+}
+
+# Directory this file is in
+SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 
 # Prevent unnecessary cron tasks from causing lag spikes
-chmod -x /etc/cron.*/mandb*
+chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
-apt update
-apt install -y iwd fwupd curl wget nano vim evtest
+# Add admin user to input group for joystick access
+if [ -n "${SUDO_USER:-}" ]; then
+    usermod -a -G dialout,input,users "$SUDO_USER"
+fi
 
-# Ethernet port setup
-install -m 644 -t /etc/netplan conf/netplan/*
-# Wifi
-install -m 600 -t /var/lib/iwd conf/iwd/*.psk
-install -m 644 conf/iwd/main.conf /etc/iwd/main.conf
-# Device naming rules
-install -m 644 -t /etc/udev/rules.d conf/udev/*
+# Ethernet port setup for Hokuyo LIDAR
+install -m 644 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/*
+# Device naming rules for VESC and controllers
+install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
+# Disable wifi power saving
+install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
+# Install scripts
+install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/*
+depmod -a
+
+# Set tty login as default (we're removing desktop environment)
+systemctl set-default multi-user.target
+
+# Package updates
+apt-get update
+apt-get install --show-progress -y fwupd curl wget nano vim evtest
+# Remove graphical environment and unused networking
+purge-installed ubuntu-desktop gdm3 snapd \
+                'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*' \
+                dnsmasq isc-dhcp-client isc-dhcp-server
+# Upgrade to latest minor release
+apt-get dist-upgrade --with-new-pkgs --show-progress -y
+apt-get clean
+
+# ---- pixi -------------------------------------------------------------
+# Environments stay per-user in ~/.pixi (PIXI_HOME left unset); only the
+# package cache is shared, via the `users` group.
+PIXI_CACHE=/var/cache/pixi
+PIXI_VERSION=latest
+
+# setgid -> new entries inherit group `users`; the default ACL -> they also
+# inherit group *write*, which pixi would otherwise drop (it creates cache
+# directories 0755 regardless of umask).
+install -d -o root -g users -m 2770 "$PIXI_CACHE"
+setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
+
+export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
+
+curl -fsSL https://pixi.sh/install.sh |
+    env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 bash
+
+# Per-user settings. Login shells only -- systemd units and cron need
+# PIXI_CACHE_DIR set in the unit, and `sudo` drops it (sudoers env_keep).
+cat >/etc/profile.d/pixi.sh <<'EOF'
+# Shared pixi package cache; environments stay per-user in ~/.pixi
+export PIXI_CACHE_DIR=/var/cache/pixi
+export PATH="$HOME/.pixi/bin:$PATH"
+EOF
+
+if prompt 'Setup controller now? [Y/n]' y; then
+    until setup-controller; do
+        prompt 'Controller setup failed. Retry? [Y/n]' y || break
+    done
+else
+    printf "Skipping controller setup. To setup later, open a terminal and run:\n  controller-setup\n\n"
+fi
 
 # TODO: Install stack
 
-# Switch to iwd
-systemctl stop network-manager & systemctl mask network-manager
-systemctl stop wpa_supplicant & systemctl mask wpa_supplicant
-systemctl enable --now iwd
-systemctl enable --now systemd-networkd
-systemctl enable --now systemd-timesyncd
 
-# Set tty login as default
-systemctl set-default multi-user
-
-# Remove graphical environment
-apt purge --auto-remove -y ubuntu-desktop gdm3 gnome-* nautilus* firefox* thunderbird* snapd libreoffice*
-
-# Remove networkmanager-based networking auto-installed by graphical environment
-apt purge --auto-remove -y dnsmasq network-manager wpasupplicant isc-dhcp-client isc-dhcp-server
-
-# Upgrade
-apt upgrade -y
-
-# Set up pixi
-#   To install a specific version:
-#     PIXI_VERSION=v0.90.0
-# TODO: make this idempotent
-curl -fsSL https://pixi.sh/install.sh | PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 bash
-
-usermod -a -G dialout -G input "$SUDO_USER"
+printf "Setup complete. Please reboot the system (sudo reboot) to apply changes.\n"
 
 # TODO:
 #  - maxn super: cat /etc/nvpmodel.conf; sudo nvpmodel -m <mode>
