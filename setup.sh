@@ -52,7 +52,7 @@ if [ -n "${SUDO_USER:-}" ]; then
 fi
 
 # Ethernet port setup for Hokuyo LIDAR
-install -m 644 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/*
+install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/*
 # Device naming rules for VESC and controllers
 install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
 # Disable wifi power saving
@@ -67,10 +67,9 @@ systemctl set-default multi-user.target
 # Package updates
 apt-get update
 apt-get install --show-progress -y fwupd curl wget nano vim evtest
-# Remove graphical environment and unused networking
-purge-installed ubuntu-desktop gdm3 snapd \
-                'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*' \
-                dnsmasq isc-dhcp-client isc-dhcp-server
+# Remove graphical environment
+purge_installed ubuntu-desktop gdm3 snapd \
+                'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
 # Upgrade to latest minor release
 apt-get dist-upgrade --with-new-pkgs --show-progress -y
 apt-get clean
@@ -105,7 +104,7 @@ if prompt 'Setup controller now? [Y/n]' y; then
         prompt 'Controller setup failed. Retry? [Y/n]' y || break
     done
 else
-    printf "Skipping controller setup. To setup later, open a terminal and run:\n  controller-setup\n\n"
+    printf "Skipping controller setup. To setup later, open a terminal and run:\n  setup-controller\n\n"
 fi
 
 # TODO: Install stack
