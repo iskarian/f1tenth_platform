@@ -71,7 +71,7 @@ apt-get install --show-progress -y fwupd curl wget nano vim evtest
 purge_installed ubuntu-desktop gdm3 snapd \
                 'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
 # Upgrade to latest minor release
-apt-get dist-upgrade --with-new-pkgs --show-progress -y
+apt-get dist-upgrade --show-progress -y
 apt-get clean
 
 # ---- pixi -------------------------------------------------------------
