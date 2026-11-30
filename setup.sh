@@ -93,8 +93,13 @@ install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml
 install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
 # Disable wifi power saving
 install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
-# Install scripts
-install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/*
+# Install scripts. wifi-connect gets the Wi-Fi template spliced in as a heredoc.
+install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/setup-controller
+WIFI_TEMPLATE="${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml
+wifi_connect=$(<"${SCRIPT_DIR}"/bin/wifi-connect)
+wifi_connect=${wifi_connect//'@WIFI_TEMPLATE@'/$(<"$WIFI_TEMPLATE")}
+printf '%s\n' "$wifi_connect" >/usr/local/bin/wifi-connect
+chmod 744 /usr/local/bin/wifi-connect
 
 # ---- Wi-Fi -------------------------------------------------------------
 # networkd, through netplan, manages all networking; NetworkManager is masked.
@@ -110,9 +115,6 @@ systemctl mask NetworkManager.service NetworkManager-wait-online.service
 rm -f /etc/netplan/90-NM-*.yaml
 
 # wifi-connect (the temporary change) fills in the same template.
-WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
-install -D -m 644 "${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml "$WIFI_TEMPLATE"
-
 if [ -n "${WIFI_SSID:-}" ]; then
     install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/01-netcfg.yaml
     tmpl=$(<"$WIFI_TEMPLATE")

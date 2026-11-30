@@ -5,7 +5,6 @@
 set -euo pipefail
 
 IFACE=wlP1p1s0
-TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
 RUN_FILE=/run/netplan/10-wifi.yaml
 LEASE_TIMEOUT=30     # seconds to wait for a DHCP lease
 
@@ -27,7 +26,6 @@ EOF
 [ $# -eq 1 ] && [ -n "$1" ] && [[ $1 != -* ]] || usage
 SSID=$1
 [ "$(id -u)" -eq 0 ] || { echo "wifi-connect: run it with sudo" >&2; exit 1; }
-[ -f "$TEMPLATE" ] || { echo "wifi-connect: $TEMPLATE is missing; re-run setup" >&2; exit 1; }
 
 echo "If you're connected over Wi-Fi, this session may drop. The USB-C link stays up."
 
@@ -39,7 +37,11 @@ revert() {
     netplan apply
 }
 
-tmpl=$(<"$TEMPLATE")
+# conf/netplan/10-wifi.yaml, spliced in by setup.sh
+tmpl=$(cat <<'EOF'
+@WIFI_TEMPLATE@
+EOF
+)
 tmpl=${tmpl//'$WIFI_SSID'/$SSID}
 tmpl=${tmpl//'$WIFI_PASS'/$PASS}
 install -d -m 755 /run/netplan
