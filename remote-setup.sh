@@ -200,16 +200,33 @@ else
         --branch "$STACK_BRANCH" "$STACK_REPO" "$STACK_SRC"
 fi
 
-# Publish the stack into a local channel next to the car environment
-# (deploy/pixi.toml), then lock and pack that. No pixi-pack cache: it goes by
-# file name, so it would pack stale copies of rebuilt stack packages.
+# ---- WORKAROUND: pixi-pack can't pack the stack's path dependencies yet ----
+# Once it can, replace this whole block with:
+#   pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack \
+#       --platform linux-aarch64 -o "$PACK_DIR/packed.tar" "$STACK_SRC"
+# pixi-pack 0.7.12 fails on them because it
+#  1. only builds a source package that has its own pixi.toml (ours have
+#     package.xml), and
+#  2. builds each source package alone, so packages that depend on each other
+#     don't build.
+# Check for both when pixi-pack is updated. Don't add --use-cache either way:
+# the cache goes by file name, so it packs stale copies of rebuilt packages.
+# Until then, publish the path dependencies into a local channel, and pack a
+# copy of f1tenth_system's pixi.toml that takes them from there, for the car's
+# platform only. The copy keeps the stack's pixi.lock, so the other packages
+# stay at its versions.
 PACK_DIR="$UNPACK_CACHE/pack"
 rm -rf "$PACK_DIR" && mkdir -p "$PACK_DIR"
-cp "$SCRIPT_DIR/deploy/pixi.toml" "$PACK_DIR/"
 say "Building and packing the stack"
-(cd "$STACK_SRC" && pixi run publish "$PACK_DIR/release" linux-aarch64)
-(cd "$PACK_DIR" && pixi lock &&
-    pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack --platform jetson-orin -o packed.tar)
+# shellcheck disable=SC2046 # the paths have no spaces
+(cd "$STACK_SRC" && pixi publish -t linux-aarch64 --target-channel "$PACK_DIR/release" \
+    --path $(grep -o '[^"]*/package.xml' pixi.toml))
+sed -e 's/{ path = .* }/"*"/' -e 's/^platforms = .*/platforms = ["linux-aarch64"]/' \
+    "$STACK_SRC/pixi.toml" >"$PACK_DIR/pixi.toml"
+cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
+(cd "$PACK_DIR" && pixi workspace channel add --no-install --prepend ./release &&
+    pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack --platform linux-aarch64 -o packed.tar)
+# ---- END WORKAROUND ----------------------------------------------------------
 
 # pixi-unpack for the car, the same version as pixi-pack.
 # Cached per version, so a re-run works when this laptop has no internet.
