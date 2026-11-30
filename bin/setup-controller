@@ -41,11 +41,10 @@ printf 'Scanning for controller (Ctrl-C to abort)...\n'
 while :; do
     mac=
     until [[ -n $mac ]]; do
-        # LC_ALL=C forces PCRE into byte mode: under a UTF-8 locale -P validates its
-        # input, so a controller advertising a name with invalid bytes would make grep
-        # skip that line instead of matching it. -a covers the related "binary file"
-        # bail-out. -m1 exits at the first hit => bluetoothctl takes SIGPIPE => the
-        # D-Bus disconnect stops discovery.
+        # Force PCRE into byte mode with LC_ALL=C. Under a UTF-8 locale -P validates its input, so a
+        # controller advertising a name with invalid bytes would make grep skip that line instead of
+        # matching it. -a covers the related "binary file" bail-out. -m1 exits at the first hit =>
+        # bluetoothctl takes SIGPIPE => the D-Bus disconnect stops discovery.
         mac=$(bluetoothctl --timeout "$SCAN_SECS" scan on |
               LC_ALL=C grep -Paoi -m1 "$RE")
     done
@@ -61,4 +60,3 @@ while :; do
         prompt 'No PS4 or PS5 controller found. Retry? [Y/n]' y || break
     fi
 done
-
