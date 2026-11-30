@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
+# Automatically installed by f1tenth_setup
 #
-# Start the F1TENTH car stack. Extra arguments go to ros2 launch, e.g.
-#   f1tenth-unlv
+# Start the f1tenth stack. Extra arguments are launch arguments, e.g.
+#   f1tenth-unlv vesc_config:=/home/user/config/vesc.yaml
 #
 set -eo pipefail
 
 STACK_HOME=/opt/f1tenth-unlv
 
+# TODO: print usage on --help, as above.
+
 if [ ! -f "$STACK_HOME/activate.sh" ]; then
-    echo "f1tenth-unlv: the car stack isn't installed ($STACK_HOME/activate.sh is missing)." >&2
-    echo "Ask a TA to run remote-setup.sh for this car." >&2
+    echo "f1tenth-unlv: stack not found at $STACK_HOME; ask TA to re-run setup" >&2
     exit 1
 fi
 
