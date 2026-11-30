@@ -148,8 +148,8 @@ say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$TARGET:$REMOTE_DIR/"
 
 # use tmux (if available) to persist setup in case connection drops
-SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh &&
-    { setup-controller; echo 'Setup complete. System-level configuration changes (including wifi) will apply after reboot.'; }"
+SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh && echo 'Setup complete.' &&
+    { setup-controller; echo 'System-level configuration changes (including wifi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     printf 'Note that setup keeps going if the connection drops. Run ssh %s, then tmux attach -t f1setup.\n' "$TARGET"

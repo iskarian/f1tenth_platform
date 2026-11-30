@@ -105,7 +105,6 @@ if [ -n "${WIFI_SSID:-}" ]; then
     WIFI_SSID=$WIFI_SSID WIFI_PASS=${WIFI_PASS:-} envsubst '$WIFI_SSID $WIFI_PASS' <"$WIFI_TEMPLATE" |
         install -m 600 /dev/stdin /etc/netplan/10-wifi.yaml
     netplan generate
-    printf "Wi-Fi set to %s. It takes effect after a reboot.\n" "$WIFI_SSID"
 fi
 
 # Set tty login as default (we're removing desktop environment)
@@ -130,6 +129,8 @@ apt-get clean
 # ---- Car stack ---------------------------------------------------------
 # Unpack in place, since activate.sh (which f1tenth-unlv sources) holds absolute paths.
 STACK_HOME=/opt/f1tenth-unlv
+# Remove pixi from older setups, since the car no longer uses it.
+rm -rf /usr/local/bin/pixi /var/cache/pixi /etc/profile.d/pixi.sh
 install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
 rm -rf "$STACK_HOME"
 install -d -m 755 "$STACK_HOME"
