@@ -3,6 +3,12 @@
 # To enable the settings / commands in this file for login shells as well,
 # this file has to be sourced in /etc/profile.
 
+# f1tenth_setup: per-user ROS variables (~/.ros_env). Before the return below,
+# because bash also reads this file for commands run over ssh (ssh car 'cmd').
+if [ -r /etc/profile.d/ros-env.sh ]; then
+    . /etc/profile.d/ros-env.sh
+fi
+
 # If not running interactively, don't do anything
 [ -z "$PS1" ] && return
 

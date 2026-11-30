@@ -93,45 +93,43 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 # gets ~/.ros_env (ROS_DOMAIN_ID), which login shells source via profile.d.
 CAR=$(hostname)
 install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
-if ! declare -p TEAMS >/dev/null 2>&1; then
-    printf "TEAMS is not set in config; team accounts were left as they are.\n"
-else
-    declare -A team_ids=()
-    for entry in "${TEAMS[@]}"; do
-        IFS=: read -r t_car t_user t_id <<<"$entry"
-        if [ "$t_car" = "$CAR" ]; then team_ids[$t_user]=$t_id; fi
-    done
+# Also sources ros-env.sh, for non-login shells and commands run over ssh.
+install -m 644 "${SCRIPT_DIR}"/conf/bash/bash.bashrc /etc/bash.bashrc
+declare -A team_ids=()
+for entry in "${TEAMS[@]?TEAMS is not set in config}"; do
+    IFS=: read -r t_car t_user t_id <<<"$entry"
+    if [ "$t_car" = "$CAR" ]; then team_ids[$t_user]=$t_id; fi
+done
 
-    for t_user in "${!team_ids[@]}"; do
-        if ! id "$t_user" >/dev/null 2>&1; then
-            adduser --disabled-password --comment "" "$t_user"
-            printf '%s:%s\n' "$t_user" "$TEAM_PASS" | chpasswd
-            passwd --expire "$t_user"
-        fi
-        usermod -a -G student "$t_user"
-        home=$(getent passwd "$t_user" | cut -d: -f6)
-        # Written as the user, so whatever ~/.ros_env points to, only files
-        # they could write themselves are touched.
-        runuser -u "$t_user" -- sh -c 'umask 022; printf "export ROS_DOMAIN_ID=%s\n" "$2" >"$1/.ros_env"' \
-            _ "$home" "${team_ids[$t_user]}"
-    done
+for t_user in "${!team_ids[@]}"; do
+    if ! id "$t_user" >/dev/null 2>&1; then
+        adduser --disabled-password --comment "" "$t_user"
+        printf '%s:%s\n' "$t_user" "${TEAM_PASS:?TEAM_PASS is not set in config}" | chpasswd
+        passwd --expire "$t_user"
+    fi
+    usermod -a -G student "$t_user"
+    home=$(getent passwd "$t_user" | cut -d: -f6)
+    # Written as the user, so whatever ~/.ros_env points to, only files
+    # they could write themselves are touched.
+    runuser -u "$t_user" -- sh -c 'umask 022; printf "export ROS_DOMAIN_ID=%s\n" "$2" >"$1/.ros_env"' \
+        _ "$home" "${team_ids[$t_user]}"
+done
 
-    # Accounts in student that TEAMS doesn't list for this car
-    extra=()
-    IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
-    for m in "${members[@]}"; do
-        if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then extra+=("$m"); fi
-    done
-    if [ ${#extra[@]} -gt 0 ]; then
-        printf '\nThese team accounts are not in TEAMS for %s:\n  %s\n' "$CAR" "${extra[*]}"
-        printf 'Removing them deletes their home directories and everything in them.\n'
-        if prompt 'Remove them? [y/N]' n; then
-            for m in "${extra[@]}"; do
-                deluser --remove-home "$m"
-            done
-        else
-            printf "Kept them.\n"
-        fi
+# Accounts in student that TEAMS doesn't list for this car
+extra=()
+IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
+for m in "${members[@]}"; do
+    if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then extra+=("$m"); fi
+done
+if [ ${#extra[@]} -gt 0 ]; then
+    printf '\nThese team accounts are not in TEAMS for %s:\n  %s\n' "$CAR" "${extra[*]}"
+    printf 'Removing them deletes their home directories and everything in them.\n'
+    if prompt 'Remove them? [y/N]' n; then
+        for m in "${extra[@]}"; do
+            deluser --remove-home "$m"
+        done
+    else
+        printf "Kept them.\n"
     fi
 fi
 
