@@ -28,7 +28,7 @@ usage() {
     printf 'usage: %s CAR [--addr ADDRESS] [--offline]\n' "$0" >&2
     printf '  CAR is the car hostname, as used in config (TEAMS).\n' >&2
     printf '  Without --addr, tries CAR.local, then %s (USB-C).\n' "$USB_ADDR" >&2
-    printf '  --offline skips apt on the car; without it, it is used when\n' >&2
+    printf '  --offline skips apt on the car. remote-setup.sh also uses it when\n' >&2
     printf '  the car has no internet access.\n' >&2
     exit 2
 }
@@ -48,7 +48,7 @@ done
 
 # ---- Tools on this laptop -------------------------------------------------
 command -v pixi >/dev/null ||
-    die "pixi not found, but is needed to build the car stack. Install it from $PIXI_INSTALL_URL"
+    die "pixi not found. Install it from $PIXI_INSTALL_URL"
 for tool in git ssh curl; do
     command -v "$tool" >/dev/null || die "$tool not found."
 done
@@ -62,7 +62,7 @@ source "$CONFIG"
 
 [ -n "${CAR_ADMIN:-}" ] || die "CAR_ADMIN is not set in config."
 [ -n "${STACK_REPO:-}" ] && [ -n "${STACK_BRANCH:-}" ] ||
-    die "Set STACK_REPO and STACK_BRANCH in config."
+    die "STACK_REPO or STACK_BRANCH is not set in config."
 [ -z "${TEAMS[*]:-}" ] || [ -n "${DEFAULT_TEAM_PASS:-}" ] ||
     die "DEFAULT_TEAM_PASS is not set in config, but TEAMS has accounts."
 
@@ -77,20 +77,20 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     [ -n "$t_car" ] && [ -n "$t_user" ] && [ -n "$t_id" ] && [ -z "$t_extra" ] ||
         die "TEAMS entry '$entry' is not car:username:ROS_DOMAIN_ID."
     [[ $t_id =~ ^[0-9]+$ ]] && [ "$((10#$t_id))" -le 100 ] ||
-        die "TEAMS entry '$entry': ROS_DOMAIN_ID must be a number from 0 to 100."
+        die "ROS_DOMAIN_ID in TEAMS entry '$entry' must be a number from 0 to 100."
     [[ $t_user =~ ^[a-z_][a-z0-9_-]*$ ]] ||
-        die "TEAMS entry '$entry': '$t_user' is not a valid username (lowercase letters, digits, _ and -)."
+        die "'$t_user' in TEAMS entry '$entry' is not a valid username. Use lowercase letters, digits, _ and -."
     t_id=$((10#$t_id))
     [ -z "${id_owner[$t_id]:-}" ] ||
-        die "ROS_DOMAIN_ID $t_id is used twice in TEAMS: '${id_owner[$t_id]}' and '$entry'."
+        die "ROS_DOMAIN_ID $t_id is used twice in TEAMS ('${id_owner[$t_id]}' and '$entry')."
     id_owner[$t_id]=$entry
     [ -z "${user_seen[$t_user]:-}" ] ||
-        die "Username $t_user is used twice in TEAMS: '${user_seen[$t_user]}' and '$entry'."
+        die "Username $t_user is used twice in TEAMS ('${user_seen[$t_user]}' and '$entry')."
     user_seen[$t_user]=$entry
     [ "$t_car" != "$CAR" ] || car_teams=$((car_teams + 1))
 done
 [ "$car_teams" -gt 0 ] ||
-    say "Note: TEAMS has no accounts for $CAR. Is '$CAR' spelled as in config?"
+    printf 'TEAMS has no accounts for %s. Check that it is spelled as in config.\n' "$CAR"
 
 # ---- Find the car -----------------------------------------------------------
 # Every ssh call names the car's host key by CAR, so reaching the same car by
@@ -103,7 +103,7 @@ if [ -z "$ADDR" ]; then
         ssh-keyscan -T 3 "$ADDR" >/dev/null 2>&1 && break
     done || die "Can't reach $CAR. Check the USB-C cable or Wi-Fi, or pass --addr ADDRESS."
 fi
-say "Using $ADDR"
+say "Connecting to $CAR at $ADDR."
 
 # ---- SSH access as root -------------------------------------------------------
 # Everything after this runs as root over SSH with this laptop's key, so a
@@ -161,7 +161,7 @@ git -C "$STACK_SRC" submodule update --quiet --init --recursive --depth 1
 # stay at its versions.
 PACK_DIR="$UNPACK_CACHE/pack"
 rm -rf "$PACK_DIR" && mkdir -p "$PACK_DIR"
-say "Building and packing the stack"
+say "Building and packing the stack."
 # shellcheck disable=SC2046 # the paths have no spaces
 (cd "$STACK_SRC" && pixi publish -t linux-aarch64 --target-channel "$PACK_DIR/release" \
     --path $(grep -o '[^"]*/package.xml' pixi.toml))
@@ -179,7 +179,7 @@ curl -fsSL "https://github.com/prefix-dev/pixi/releases/download/v$(pixi --versi
 
 # ---- Copy to the car and run setup.sh --------------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
-say "Copying the setup repo and the stack to $CAR:$REMOTE_DIR"
+say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$WORK/pixi" "$TARGET:$REMOTE_DIR/"
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
@@ -188,7 +188,7 @@ scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$WORK/pixi" "$TAR
 # can't reach the Ubuntu mirror (DNS and HTTP), it runs with --offline.
 if [ "$OFFLINE" -eq 0 ] &&
    ! car 'timeout 5 bash -c ": </dev/tcp/ports.ubuntu.com/80"' 2>/dev/null; then
-    say "$CAR has no internet access, so setup.sh skips apt (--offline)."
+    printf '%s has no internet access, so setup.sh skips apt (--offline).\n' "$CAR"
     OFFLINE=1
 fi
 SETUP_ARGS="--stack $REMOTE_DIR/packed.sh --pixi $REMOTE_DIR/pixi"
@@ -199,7 +199,7 @@ SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR &&
     { setup-controller; echo 'Setup complete. Run reboot to apply the changes.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
-    say "It runs in tmux. If the connection drops, run: ssh $TARGET, then tmux attach -t f1setup"
+    printf 'If the connection drops, run ssh %s and then tmux attach -t f1setup.\n' "$TARGET"
     car -t "tmux new-session -A -s f1setup $(printf '%q' "$SETUP_CMD; read -r -p 'Press Enter to close. '")"
 else
     car -t "$SETUP_CMD"

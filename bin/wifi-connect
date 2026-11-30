@@ -14,7 +14,7 @@ usage() {
 usage: sudo wifi-connect SSID
 
 Joins the Wi-Fi network SSID (WPA/WPA2) and asks for its password.
-This change is TEMPORARY: it lasts until the next reboot, when the car goes
+This change is TEMPORARY. It lasts until the next reboot, when the car goes
 back to the network in f1tenth_setup's config. To change the network for
 good, edit config on the TA laptop and re-run remote-setup.sh.
 
@@ -26,7 +26,7 @@ EOF
 
 [ $# -eq 1 ] && [ -n "$1" ] && [[ $1 != -* ]] || usage
 SSID=$1
-[ "$(id -u)" -eq 0 ] || { echo "wifi-connect: run it with sudo" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "!! Run wifi-connect with sudo." >&2; exit 1; }
 
 echo "If you're connected over Wi-Fi, this session may drop. The USB-C link stays up."
 
@@ -44,8 +44,8 @@ WIFI_SSID=$SSID WIFI_PASS=$PASS envsubst '$WIFI_SSID $WIFI_PASS' <"$WIFI_TEMPLAT
     install -D -m 600 /dev/stdin "$RUN_FILE"
 
 # If anything below fails or is interrupted, go back to the old network.
-trap 'echo; echo "Interrupted; going back to the configured network." >&2; revert; exit 1' INT TERM
-trap 'echo "wifi-connect failed; going back to the configured network." >&2; revert' ERR
+trap 'echo; echo "!! Interrupted. Going back to the configured network." >&2; revert; exit 1' INT TERM
+trap 'echo "!! wifi-connect failed. Going back to the configured network." >&2; revert' ERR
 
 # Drop the old lease, so any address seen below comes from the new network.
 ip -4 addr flush dev "$IFACE"
@@ -64,6 +64,6 @@ for _ in $(seq "$LEASE_TIMEOUT"); do
 done
 
 trap - INT TERM ERR
-printf '\nNo DHCP lease from %s after %ss. Going back to the configured network.\n' "$SSID" "$LEASE_TIMEOUT" >&2
+printf '\n!! No DHCP lease from %s after %s s. Going back to the configured network.\n' "$SSID" "$LEASE_TIMEOUT" >&2
 revert
 exit 1

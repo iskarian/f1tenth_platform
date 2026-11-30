@@ -14,29 +14,28 @@ prompt() {           # prompt <question> <default y|n>
 }
 
 die() {              # die <error message>
-    printf '%s: %s\n' "${0##*/}" "$1" >&2
+    printf '!! %s\n' "$1" >&2
     exit 1
 }
 
 # Only humans use this directly
-[[ ! -t 0 ]] && die "this script must be run from an interactive terminal"
+[[ ! -t 0 ]] && die "Run setup-controller from an interactive terminal."
 
-bluetoothctl power on || die "unable to start bluetooth device; reboot and try again"
+bluetoothctl power on || die "Bluetooth didn't start. Reboot the car and try again."
 
 if prompt 'Clear all previously paired devices first? [y/N]' n; then
     if bluetoothctl remove '*'; then        # quoted so the shell doesn't glob
         sleep 1                             # connected devices drop asynchronously
-        printf 'Previously paired devices have been removed.\n'
+        printf 'Removed all paired devices.\n'
     else
-        printf 'Error: removal failed. Continuing...\n'
+        printf "!! Couldn't remove the paired devices. Going on with pairing.\n" >&2
     fi
 fi
 
 prompt 'Pair PS4/PS5 controller now? [Y/n]' y || exit 0
 printf 'Hold PS + share/create until the light bar blinks rapidly.\n'
-printf 'Preparing to scan...\n'
 sleep 5
-printf 'Scanning for controller (Ctrl-C to abort)...\n'
+printf 'Scanning for the controller (Ctrl-C to stop).\n'
 
 while :; do
     mac=
@@ -48,15 +47,15 @@ while :; do
         mac=$(bluetoothctl --timeout "$SCAN_SECS" scan on |
               LC_ALL=C grep -Paoi -m1 "$RE")
     done
-    printf 'Controller found. Pairing [%s]...\n' "$mac"
+    printf 'Found controller %s. Pairing.\n' "$mac"
 
     # Pair can fail for weird reasons, so only check the last command's value
     bluetoothctl --agent NoInputNoOutput pair "$mac"
     bluetoothctl trust "$mac"
     if bluetoothctl connect "$mac"; then
-        printf 'Controller successfully paired.\n'
+        printf 'Controller paired.\n'
         break
     else
-        prompt 'No PS4 or PS5 controller found. Retry? [Y/n]' y || break
+        prompt "Couldn't connect to the controller. Try again? [Y/n]" y || break
     fi
 done

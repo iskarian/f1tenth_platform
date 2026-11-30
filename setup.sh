@@ -25,7 +25,7 @@ done
 [ -n "$STACK_PACK" ] && [ -n "$PIXI_FILE" ] || usage
 
 # Some failures print nothing, so name the failing command.
-trap 'printf "!! setup failed (exit %d) at line %s: %s\n" "$?" "$LINENO" "$BASH_COMMAND" >&2' ERR
+trap 'printf "!! setup.sh stopped at line %s (exit %d). The command was %s\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
 
 purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that aren't installed
     local pkgs

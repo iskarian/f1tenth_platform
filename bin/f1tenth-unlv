@@ -11,7 +11,7 @@ STACK_HOME=/opt/f1tenth-unlv
 # TODO: print usage on --help, as above.
 
 if [ ! -f "$STACK_HOME/activate.sh" ]; then
-    echo "f1tenth-unlv: stack not found at $STACK_HOME; ask TA to re-run setup" >&2
+    echo "!! The stack isn't installed at $STACK_HOME. Ask a TA to run remote-setup.sh." >&2
     exit 1
 fi
 
