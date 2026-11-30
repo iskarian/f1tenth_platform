@@ -104,9 +104,13 @@ systemctl disable NetworkManager.service NetworkManager-wait-online.service 2>/d
 systemctl mask NetworkManager.service NetworkManager-wait-online.service
 rm -f /etc/netplan/90-NM-*.yaml
 
+# wifi-connect (the temporary change) fills in the same template.
+WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
+install -D -m 644 "${SCRIPT_DIR}"/conf/wifi/10-wifi.yaml "$WIFI_TEMPLATE"
+
 if [ -n "${WIFI_SSID:-}" ]; then
     install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/wifi/01-netcfg.yaml
-    tmpl=$(<"${SCRIPT_DIR}"/conf/wifi/10-wifi.yaml)
+    tmpl=$(<"$WIFI_TEMPLATE")
     tmpl=${tmpl//'$WIFI_SSID'/$WIFI_SSID}
     tmpl=${tmpl//'$WIFI_PASS'/${WIFI_PASS:-}}
     (umask 077; printf '%s\n' "$tmpl" >/etc/netplan/10-wifi.yaml)

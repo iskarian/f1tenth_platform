@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+#
+# Join a Wi-Fi network until the next reboot.
+#
+set -euo pipefail
+
+IFACE=wlP1p1s0
+TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
+RUN_FILE=/run/netplan/10-wifi.yaml
+LEASE_TIMEOUT=30     # seconds to wait for a DHCP lease
+
+usage() {
+    cat >&2 <<EOF
+usage: sudo wifi-connect SSID
+
+Joins the Wi-Fi network SSID (WPA/WPA2) and asks for its password.
+This change is TEMPORARY: it lasts until the next reboot, when the car goes
+back to the network in f1tenth_setup's config. To change the network for
+good, edit config on the TA laptop and re-run setup-remote.sh.
+
+If the car gets no DHCP lease within ${LEASE_TIMEOUT}s, it goes back to the
+network in config (not to an earlier wifi-connect network).
+EOF
+    exit 2
+}
+
+[ $# -eq 1 ] && [ -n "$1" ] && [[ $1 != -* ]] || usage
+SSID=$1
+[ "$(id -u)" -eq 0 ] || { echo "wifi-connect: run it with sudo" >&2; exit 1; }
+[ -f "$TEMPLATE" ] || { echo "wifi-connect: $TEMPLATE is missing; re-run setup" >&2; exit 1; }
+
+# Dropping Wi-Fi ends an SSH session that came in over Wi-Fi.
+if [ -n "${SSH_CONNECTION:-}" ]; then
+    local_ip=$(awk '{print $3}' <<<"$SSH_CONNECTION")
+    if ip -4 -o addr show dev "$IFACE" | grep -qF " $local_ip/"; then
+        echo "You're connected over Wi-Fi; this session will drop. Use the USB-C link instead." >&2
+        read -r -p "Go on anyway? [y/N] " a
+        [[ ${a:-n} == [yY]* ]] || exit 1
+    fi
+fi
+
+read -r -s -p "Password for $SSID: " PASS
+printf '\n'
+[ ${#PASS} -ge 8 ] || { echo "wifi-connect: WPA passwords are at least 8 characters" >&2; exit 1; }
+
+revert() {
+    rm -f "$RUN_FILE"
+    netplan apply
+}
+
+tmpl=$(<"$TEMPLATE")
+tmpl=${tmpl//'$WIFI_SSID'/$SSID}
+tmpl=${tmpl//'$WIFI_PASS'/$PASS}
+install -d -m 755 /run/netplan
+(umask 077; printf '%s\n' "$tmpl" >"$RUN_FILE")
+chmod 600 "$RUN_FILE"
+
+# If anything below fails or is interrupted, go back to the old network.
+trap 'echo; echo "Interrupted; going back to the configured network." >&2; revert; exit 1' INT TERM
+trap 'echo "wifi-connect failed; going back to the configured network." >&2; revert' ERR
+
+# Drop the old lease, so any address seen below comes from the new network.
+ip -4 addr flush dev "$IFACE"
+netplan apply
+
+printf 'Joining %s ' "$SSID"
+for _ in $(seq "$LEASE_TIMEOUT"); do
+    addr=$(ip -4 -o addr show dev "$IFACE" scope global | awk '{print $4}' | head -n 1)
+    if [ -n "$addr" ]; then
+        trap - INT TERM ERR
+        printf '\nConnected to %s with address %s, until the next reboot.\n' "$SSID" "${addr%/*}"
+        exit 0
+    fi
+    printf '.'
+    sleep 1
+done
+
+trap - INT TERM ERR
+printf '\nNo DHCP lease from %s after %ss. Going back to the configured network.\n' "$SSID" "$LEASE_TIMEOUT" >&2
+revert
+exit 1
