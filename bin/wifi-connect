@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-#
+# Automatically installed by f1tenth_setup
 # Join a Wi-Fi network until the next reboot.
-#
 set -euo pipefail
 
 IFACE=wlP1p1s0
@@ -11,41 +10,37 @@ LEASE_TIMEOUT=30     # seconds to wait for a DHCP lease
 
 usage() {
     cat >&2 <<EOF
-usage: sudo wifi-connect SSID
+usage: wifi-connect SSID
 
-Joins the Wi-Fi network SSID (WPA/WPA2) and asks for its password.
-This change is TEMPORARY. It lasts until the next reboot, when the car goes
-back to the network in f1tenth_setup's config. To change the network for
-good, edit config on the TA laptop and re-run remote-setup.sh.
+Join the Wi-Fi network SSID (WPA/WPA2 only). It asks for the password.
+This change is TEMPORARY. At the next reboot, the car goes back to the
+network in config. To change the network for good, edit config on the TA
+laptop and run remote-setup.sh again.
 
-If the car gets no DHCP lease within ${LEASE_TIMEOUT}s, it goes back to the
+If the car gets no DHCP lease within ${LEASE_TIMEOUT} s, it goes back to the
 network in config (not to an earlier wifi-connect network).
 EOF
     exit 2
 }
 
 [ $# -eq 1 ] && [ -n "$1" ] && [[ $1 != -* ]] || usage
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 SSID=$1
-[ "$(id -u)" -eq 0 ] || { echo "!! Run wifi-connect with sudo." >&2; exit 1; }
 
-echo "If you're connected over Wi-Fi, this session may drop. The USB-C link stays up."
+echo "Note that an SSH session over Wi-Fi may drop. USB-C stays up."
 
 read -r -s -p "Password for $SSID: " PASS
 printf '\n'
 
-revert() {
-    rm -f "$RUN_FILE"
-    netplan apply
-}
+# Unless the car connects, go back to the old network on any exit.
+connected=0
+trap '[ "$connected" -eq 1 ] || { echo "!! Going back to the configured network." >&2; rm -f "$RUN_FILE"; netplan apply; }' EXIT
+trap 'echo; exit 1' INT TERM
 
 # setup.sh installs the template from conf/netplan/10-wifi.yaml.
 # shellcheck disable=SC2016 # envsubst gets the variable names
 WIFI_SSID=$SSID WIFI_PASS=$PASS envsubst '$WIFI_SSID $WIFI_PASS' <"$WIFI_TEMPLATE" |
     install -D -m 600 /dev/stdin "$RUN_FILE"
-
-# If anything below fails or is interrupted, go back to the old network.
-trap 'echo; echo "!! Interrupted. Going back to the configured network." >&2; revert; exit 1' INT TERM
-trap 'echo "!! wifi-connect failed. Going back to the configured network." >&2; revert' ERR
 
 # Drop the old lease, so any address seen below comes from the new network.
 ip -4 addr flush dev "$IFACE"
@@ -55,15 +50,13 @@ printf 'Joining %s ' "$SSID"
 for _ in $(seq "$LEASE_TIMEOUT"); do
     addr=$(ip -4 -o addr show dev "$IFACE" scope global | awk '{print $4}' | head -n 1)
     if [ -n "$addr" ]; then
-        trap - INT TERM ERR
-        printf '\nConnected to %s with address %s, until the next reboot.\n' "$SSID" "${addr%/*}"
+        connected=1
+        printf '\nConnected to %s (address %s) until the next reboot.\n' "$SSID" "${addr%/*}"
         exit 0
     fi
     printf '.'
     sleep 1
 done
 
-trap - INT TERM ERR
-printf '\n!! No DHCP lease from %s after %s s. Going back to the configured network.\n' "$SSID" "$LEASE_TIMEOUT" >&2
-revert
+printf '\n!! No DHCP lease from %s after %s s.\n' "$SSID" "$LEASE_TIMEOUT" >&2
 exit 1
