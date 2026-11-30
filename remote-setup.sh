@@ -123,8 +123,6 @@ if [ "$remote_host" != "$CAR" ]; then
 fi
 
 # ---- Build and pack the stack ---------------------------------------------
-WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
 UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_setup"
 mkdir -p "$UNPACK_CACHE"
 
@@ -166,14 +164,10 @@ cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
         --platform linux-aarch64 --create-executable -o packed.sh)
 # ---- END WORKAROUND ----------------------------------------------------------
 
-# pixi for the car, the same version as this laptop's.
-curl -fsSL "https://github.com/prefix-dev/pixi/releases/download/v$(pixi --version | cut -d' ' -f2)/pixi-aarch64-unknown-linux-musl.tar.gz" |
-    tar -xzC "$WORK" pixi
-
 # ---- Copy to the car and run setup.sh --------------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR."
-scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$WORK/pixi" "$TARGET:$REMOTE_DIR/"
+scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$TARGET:$REMOTE_DIR/"
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
@@ -184,7 +178,7 @@ if [ "$OFFLINE" -eq 0 ] &&
     printf '%s has no internet access, so setup.sh skips apt (--offline).\n' "$CAR"
     OFFLINE=1
 fi
-SETUP_ARGS="--stack $REMOTE_DIR/packed.sh --pixi $REMOTE_DIR/pixi"
+SETUP_ARGS="--stack $REMOTE_DIR/packed.sh"
 [ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
 # After a good run, setup-controller pairs a controller. It stays on the car
 # for the admin to run later.

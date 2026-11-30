@@ -8,21 +8,19 @@
 
 set -euo pipefail
 
-usage() { echo "usage: $0 [--offline] --stack FILE --pixi FILE" >&2; exit 1; }
+usage() { echo "usage: $0 [--offline] --stack FILE" >&2; exit 1; }
 
 STACK_PACK=""
-PIXI_FILE=""
 OFFLINE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --offline) OFFLINE=1; shift ;;
-        --pixi)    [ $# -ge 2 ] || usage; PIXI_FILE=$(realpath "$2"); shift 2 ;;
         --stack)   [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
 done
 
-[ -n "$STACK_PACK" ] && [ -n "$PIXI_FILE" ] || usage
+[ -n "$STACK_PACK" ] || usage
 
 # Some failures print nothing, so name the failing command.
 trap 'printf "!! setup.sh stopped at line %s (exit %d). The command was %s\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
@@ -47,7 +45,7 @@ source "${SCRIPT_DIR}/config"
 chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
 # Add admin user to input group for joystick access
-usermod -a -G dialout,input,users "$CAR_ADMIN"
+usermod -a -G dialout,input "$CAR_ADMIN"
 
 # CAR_ADMIN uses sudo without a password, so a re-run of remote-setup.sh asks for none.
 SUDOERS=$(mktemp)
@@ -146,25 +144,6 @@ if [ "$OFFLINE" -eq 0 ]; then
     apt-get dist-upgrade --show-progress -y
 fi
 apt-get clean
-
-# ---- pixi -------------------------------------------------------------
-# Environments stay per-user in ~/.pixi (PIXI_HOME left unset); only the
-# package cache is shared, via the `users` group.
-PIXI_CACHE=/var/cache/pixi
-
-# setgid -> new entries inherit group `users`; the default ACL -> they also
-# inherit group *write*, which pixi would otherwise drop (it creates cache
-# directories 0755 regardless of umask).
-install -d -o root -g users -m 2770 "$PIXI_CACHE"
-setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
-
-# remote-setup.sh brings pixi from the TA laptop (same version), so this
-# works offline. Owned by root: team accounts must not own the shared binary.
-install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
-
-# Per-user settings. Login shells only -- systemd units and cron need
-# PIXI_CACHE_DIR set in the unit, and `sudo` drops it (sudoers env_keep).
-install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/pixi.sh
 
 # ---- Car stack ---------------------------------------------------------
 # The stack is packed on the TA's laptop (remote-setup.sh). Unpack it into
