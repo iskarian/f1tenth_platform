@@ -25,9 +25,9 @@ STACK_BRANCH="jazzy-devel-unlv-pixi"
 # ---- Team accounts -----------------------------------------------------
 # One line per team account: "car:username:ROS_DOMAIN_ID" (ID 0 to 100).
 # "car" is the car's hostname, as given to remote-setup.sh:
-#   ./remote-setup.sh vader [--ip ADDRESS]
-# Without --ip, remote-setup.sh tries vader, then vader.local, then the
-# USB-C address 192.168.55.1.
+#   ./remote-setup.sh vader [--addr ADDRESS]
+# Without --addr, remote-setup.sh tries vader.local, then the USB-C address
+# 192.168.55.1.
 # Usernames and domain IDs must be unique across all cars.
 # Each car is made to match its lines: accounts missing from the list are
 # removed, after a warning and a confirmation.

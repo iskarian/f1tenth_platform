@@ -2,7 +2,7 @@
 #
 # ######## Remote setup, run on the TA's laptop ########
 #
-#   ./remote-setup.sh CAR [--ip ADDRESS] [--offline]
+#   ./remote-setup.sh CAR [--addr ADDRESS] [--offline]
 #
 # Builds and packs the car stack here, copies it and this repo to the car,
 # and runs setup.sh there. Settings come from ./config (copy it from
@@ -25,9 +25,9 @@ die() { printf '!! %s\n' "$*" >&2; exit 1; }
 say() { printf '==> %s\n' "$*"; }
 
 usage() {
-    printf 'usage: %s CAR [--ip ADDRESS] [--offline]\n' "$0" >&2
+    printf 'usage: %s CAR [--addr ADDRESS] [--offline]\n' "$0" >&2
     printf '  CAR is the car hostname, as used in config (TEAMS).\n' >&2
-    printf '  Without --ip, tries CAR, then CAR.local, then %s (USB-C).\n' "$USB_ADDR" >&2
+    printf '  Without --addr, tries CAR.local, then %s (USB-C).\n' "$USB_ADDR" >&2
     printf '  --offline skips apt on the car; without it, it is used when\n' >&2
     printf '  the car has no internet access.\n' >&2
     exit 2
@@ -37,7 +37,7 @@ usage() {
 CAR="" ADDR="" OFFLINE=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --ip)      [ $# -ge 2 ] || usage; ADDR=$2; shift 2 ;;
+        --addr)    [ $# -ge 2 ] || usage; ADDR=$2; shift 2 ;;
         --offline) OFFLINE=1; shift ;;
         -h|--help) usage ;;
         -*)        usage ;;
@@ -98,15 +98,11 @@ done
 # hostname, .local, or USB-C checks one known_hosts entry.
 SSH_OPTS=(-o "HostKeyAlias=$CAR" -o ConnectTimeout=10)
 
-port_open() { timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/22"' _ "$1" 2>/dev/null; }
-
+# Takes the first address with an SSH server.
 if [ -z "$ADDR" ]; then
-    for try in "$CAR" "$CAR.local" "$USB_ADDR"; do
-        if port_open "$try"; then ADDR=$try; break; fi
-        say "No SSH at $try"
-    done
-    [ -n "$ADDR" ] ||
-        die "Can't reach $CAR. Check the USB-C cable or Wi-Fi, or pass --ip ADDRESS."
+    for ADDR in "$CAR.local" "$USB_ADDR"; do
+        ssh-keyscan -T 3 "$ADDR" >/dev/null 2>&1 && break
+    done || die "Can't reach $CAR. Check the USB-C cable or Wi-Fi, or pass --addr ADDRESS."
 fi
 say "Using $ADDR"
 
@@ -123,50 +119,15 @@ ADMIN_TARGET="$CAR_ADMIN@$ADDR"
 car() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
 root_key_works() { car -o BatchMode=yes true 2>/dev/null; }
 
-# The keys ssh-copy-id copies by default: the agent's, or else the newest
-# ~/.ssh/id*.pub.
-laptop_keys() {
-    local newest
-    if ssh-add -L 2>/dev/null | grep -q '^ssh-\|^ecdsa-\|^sk-'; then
-        ssh-add -L
-    else
-        newest=$(ls -t "$HOME"/.ssh/id*.pub 2>/dev/null | head -n 1) ||
-            true
-        [ -n "$newest" ] || die "No SSH key on this laptop. Make one with: ssh-keygen -t ed25519"
-        cat "$newest"
-    fi
-}
-
-if root_key_works; then
-    say "Logged in as root with this laptop's key."
-else
-    say "This laptop's key isn't on the car's root account yet. Copying it once."
-    say "ssh-copy-id may ask for $CAR_ADMIN's password on the car."
+if ! root_key_works; then
     ssh-copy-id "${SSH_OPTS[@]}" "$ADMIN_TARGET"
-
-    laptop_keys | ssh "${SSH_OPTS[@]}" "$ADMIN_TARGET" 'umask 077; cat >"$HOME/.f1tenth-root-keys"'
-    say "sudo on the car will ask for $CAR_ADMIN's password."
-    # Adds each key that root doesn't already have; leaves the others alone.
-    ssh -t "${SSH_OPTS[@]}" "$ADMIN_TARGET" 'sudo sh -c '\''
-        set -e
-        keys="$1"; ak=/root/.ssh/authorized_keys
-        install -d -m 700 /root/.ssh
-        touch "$ak"; chmod 600 "$ak"
-        while IFS= read -r k; do
-            [ -n "$k" ] || continue
-            grep -qxF "$k" "$ak" || printf "%s\n" "$k" >>"$ak"
-        done <"$keys"
-        rm -f "$keys"
-    '\'' _ "$HOME/.f1tenth-root-keys"'
-    root_key_works ||
-        die "Root still doesn't accept this laptop's key. Check PermitRootLogin in the car's /etc/ssh/sshd_config."
-    say "Done. Later runs from this laptop won't ask for passwords."
+    ssh -t "${SSH_OPTS[@]}" "$ADMIN_TARGET" \
+        'sudo sh -c "install -d -m 700 /root/.ssh && cat $HOME/.ssh/authorized_keys >>/root/.ssh/authorized_keys"'
 fi
 
 remote_host=$(car hostname)
 if [ "$remote_host" != "$CAR" ]; then
-    printf '!! %s says its hostname is "%s", not "%s".\n' "$ADDR" "$remote_host" "$CAR" >&2
-    die "setup.sh picks the car's TEAMS lines by hostname. Check CAR, or rename the car."
+    die "$ADDR says its hostname is \"$remote_host\", not \"$CAR\"."
 fi
 
 # ---- Build and pack the stack ---------------------------------------------
