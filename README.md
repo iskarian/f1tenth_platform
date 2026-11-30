@@ -5,8 +5,7 @@
 - Jetson Orin Nano
 - 16GB or larger USB drive
 - Displayport cable, compatible monitor, and USB keyboard *(if this is infeasible, see [Direct connections](#direct-connections) for alternatives)*
-- Internet access (ethernet or password-authenticated wifi)
-- Optional: USB-C to C or USB-C to A cable
+- USB-C cable
 
 ## Install Jetson Linux
 
@@ -22,24 +21,22 @@ The Jetson Orin dev kit does not come with an operating system pre-installed, so
 6. **If the installer asks to update the firmware, press `Y`.** The Jetson may reboot several times while updating the firmware.
 7. At the menu, select `Install Jetson ISO r39.*`, then select `Install on NVMe`.
 8. When setup is finished, the Jetson will reboot into the first-time setup wizard. You may remove the USB drive at this point.
-9. Proceed with the first-time setup wizard. Make sure you connect to a network with internet access and write down the hostname, username, and password you enter.
+9. Proceed with the first-time setup wizard. Do not connect to any network. Write down the hostname you enter. Set the username to `f1-unlv`, and record the password you enter.
 10. When you are presented with a login prompt, setup is complete.
 11. Remove the USB drive. You can now continue on to configuring the system.
 
 ## Configure the system
 
-1. At the login prompt, log in.
-2. Clone this repository and run the setup:
-   ```shell
-   f1-unlv@robot:~$ git clone https://github.com/unlv-f1/f1tenth_setup
-   f1-unlv@robot:~$ sudo f1tenth_setup/setup.sh
+1. On your PC, navigate to this directory.
+2. Copy `config.example` to `config` and edit the configuration.
+3. Open a terminal in this directory and run:
    ```
-3. If you see "Setup complete. Please reboot ...", the setup was successful. Reboot to finish:
-   ```shell
-   f1-unlv@robot:~$ sudo reboot
+   ./remote-setup.sh vader
    ```
+4. Follow the prompts.
 
-## Deploy a stack with Pixi
+## Deploy a project with Pixi
+NOTE THIS WILL BE AIMED AT STUDENTS
 
 Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `rosdep`. In Pixi, each environment (stack) is self-contained, so you can deploy *many different environments* side-by-side. Common packages between environments are shared, so you don't have to worry about disk space from keeping several versions around.
 
@@ -195,4 +192,3 @@ If you don't have a monitor at all, you can use a 3.3V UART debugger for install
 ## Changing the wifi network
 
 Edit `/etc/netplan/01-netcfg.yaml`, change the SSID and password; reboot.
-
