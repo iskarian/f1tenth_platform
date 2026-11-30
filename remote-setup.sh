@@ -142,13 +142,21 @@ cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
         --platform linux-aarch64 --create-executable -o packed.sh)
 # ---- END WORKAROUND ----------------------------------------------------------
 
+# Students' f1 ready sends a pack directory, which needs pixi-unpack on the car
+UNPACK_BIN="$UNPACK_CACHE/pixi-unpack-$PIXI_PACK_VERSION"
+if [ ! -x "$UNPACK_BIN" ]; then
+    curl -fsSL -o "$UNPACK_BIN.part" \
+        "https://github.com/Quantco/pixi-pack/releases/download/v$PIXI_PACK_VERSION/pixi-unpack-aarch64-unknown-linux-musl"
+    chmod 755 "$UNPACK_BIN.part" && mv "$UNPACK_BIN.part" "$UNPACK_BIN"
+fi
+
 # ---- Copy to the car and run setup.sh --------------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR."
-scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$TARGET:$REMOTE_DIR/"
+scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/"
 
 # use tmux (if available) to persist setup in case connection drops
-SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh && echo 'Setup complete.' &&
+SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh --unpack $REMOTE_DIR/$(basename "$UNPACK_BIN") && echo 'Setup complete.' &&
     { setup-controller; echo 'System-level configuration changes (including wifi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then

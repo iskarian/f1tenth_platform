@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Stops the car's current team so the caller can take the car. f1 runs it with
+# sudo after the student confirms. It only works when that team has been idle
+# for 2 minutes.
+
+set -euo pipefail
+
+LOCK=/run/lock/f1tenth.lock
+ACTIVE=/run/lock/f1tenth.active
+IDLE_LIMIT=120
+
+die() { printf '!! %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "Run this with sudo."
+caller=${SUDO_USER:-}
+[ -n "$caller" ] || die "Run this with sudo."
+
+holder() {
+    local pid
+    pid=$(pgrep -f "^/usr/bin/flock -n $LOCK" | head -n 1) || return 0
+    ps -o user= -p "$pid"
+}
+
+h=$(holder)
+[ -n "$h" ] || exit 0
+[ "$h" != "$caller" ] || exit 0
+id -nG "$h" | grep -qw student || die "$h isn't a team account."
+
+last=$(stat -c %Y "$ACTIVE.$h" 2>/dev/null || echo 0)
+[ $(($(date +%s) - last)) -ge "$IDLE_LIMIT" ] || die "$h used the car in the last 2 minutes."
+
+logger -t f1tenth-takeover "$caller took the car from $h"
+systemctl stop "user@$(id -u "$h").service"
+for _ in $(seq 20); do
+    [ -z "$(holder)" ] && exit 0
+    sleep 0.5
+done
+die "$h still holds the car."

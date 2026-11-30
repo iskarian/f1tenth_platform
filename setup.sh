@@ -8,17 +8,18 @@
 
 set -euo pipefail
 
-usage() { echo "usage: $0 --stack FILE" >&2; exit 1; }
+usage() { echo "usage: $0 --stack FILE --unpack FILE" >&2; exit 1; }
 
-STACK_PACK=""
+STACK_PACK="" UNPACK_BIN=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --stack)   [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
+        --unpack)  [ $# -ge 2 ] || usage; UNPACK_BIN=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
 done
 
-[ -n "$STACK_PACK" ] || usage
+[ -n "$STACK_PACK" ] && [ -n "$UNPACK_BIN" ] || usage
 
 # Some failures print nothing, so name the failing command.
 trap 'printf "!! setup.sh failed at line %s (exit %d) on %s. Fix that and run remote-setup.sh again.\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
@@ -59,9 +60,11 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 # ---- Team accounts -----------------------------------------------------
 # student holds this car's TEAMS accounts. New ones get an expired
 # DEFAULT_TEAM_PASS. Each gets /etc/f1tenth/ros-env/USER with its ROS_DOMAIN_ID,
-# owned by root so the team can't change it.
+# owned by root so the team can't change it. f1tenth-gate.sh refuses team
+# accounts an interactive shell, so they go through f1.
 CAR=$(hostname)
-install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
+install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh \
+    "${SCRIPT_DIR}"/conf/profile.d/f1tenth-gate.sh
 ROS_ENV_DIR=/etc/f1tenth/ros-env
 rm -rf "$ROS_ENV_DIR"
 install -d -m 755 "$ROS_ENV_DIR"
@@ -82,6 +85,20 @@ for t_user in "${!team_ids[@]}"; do
     printf 'export ROS_DOMAIN_ID=%s\n' "${team_ids[$t_user]}" |
         install -m 644 /dev/stdin "$ROS_ENV_DIR/$t_user"
 done
+
+# ---- Sharing the car ---------------------------------------------------
+# One team at a time. f1 holds /run/lock/f1tenth.lock while a team's stack
+# runs, and their stack keeps running 10 minutes after they log out. A team
+# can take the car from a team that has been idle for 2 minutes.
+install -m 644 -t /etc/tmpfiles.d "${SCRIPT_DIR}"/conf/tmpfiles.d/f1tenth.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
+install -D -m 644 -t /etc/systemd/logind.conf.d "${SCRIPT_DIR}"/conf/logind.conf.d/f1tenth.conf
+systemctl reload systemd-logind
+install -m 755 -t /usr/local/sbin "${SCRIPT_DIR}"/sbin/f1tenth-takeover
+visudo -cqf "${SCRIPT_DIR}"/conf/sudoers.d/f1tenth-takeover
+install -m 440 -t /etc/sudoers.d "${SCRIPT_DIR}"/conf/sudoers.d/f1tenth-takeover
+# f1 ready sends a team's environment as a pixi-pack directory
+install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
 
 # Remove unused student accounts (deletes home directories)
 IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
