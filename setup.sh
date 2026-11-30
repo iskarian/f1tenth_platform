@@ -12,6 +12,10 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
+# Some ways of starting this script (systemd-run, a bare service) leave HOME
+# unset, and the pixi installer needs it. Use root's home in that case.
+export HOME="${HOME:-/root}"
+
 # Any unhandled failure ends the script with an explanation 
 on_err() {                       # $1 = line number of the failing command
     local rc=$? line=$1
@@ -59,10 +63,15 @@ install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
 install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
 # Install scripts
 install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/*
-depmod -a
 
 # Set tty login as default (we're removing desktop environment)
 systemctl set-default multi-user.target
+
+# The dnsmasq and isc-dhcp-server packages stay installed (L4T USB device
+# mode runs /usr/sbin/dhcpd itself), but their own services are unconfigured
+# and fail when apt starts them. Mask them so they never start.
+systemctl mask --now dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service
+systemctl reset-failed dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service 2>/dev/null || true
 
 # Package updates
 apt-get update
@@ -90,6 +99,9 @@ export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
 
 curl -fsSL https://pixi.sh/install.sh |
     env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 bash
+# The release tarball's owner (uid 1001) survives extraction. Team accounts
+# get uids from 1001 up, so one of them would own the shared pixi binary.
+chown root:root /usr/local/bin/pixi
 
 # Per-user settings. Login shells only -- systemd units and cron need
 # PIXI_CACHE_DIR set in the unit, and `sudo` drops it (sudoers env_keep).
