@@ -15,33 +15,52 @@ prompt() {           # prompt <question> <default y|n>
     [[ ${a:0:1} == [yY] ]]
 }
 
-bluetoothctl power on || exit 1
+die() {              # die <error message>
+    printf '%s: %s\n' "${0##*/}" "$1" >&2
+    exit 1
+}
 
-if prompt 'Clear all previously paired devices? [y/N]' n; then
-    bluetoothctl remove '*' || exit 1       # quoted so the shell doesn't glob
-    sleep 1                                 # connected devices drop asynchronously
-    printf 'Previously paired devices have been removed.\n'
+# Only humans use this directly
+[[ ! -t 0 ]] && die "this script must be run from an interactive terminal"
+
+bluetoothctl power on || die "unable to start bluetooth device; reboot and try again"
+
+if prompt 'Clear all previously paired devices first? [y/N]' n; then
+    if bluetoothctl remove '*'; then        # quoted so the shell doesn't glob
+        sleep 1                             # connected devices drop asynchronously
+        printf 'Previously paired devices have been removed.\n'
+    else
+        printf 'Error: removal failed. Continuing...\n'
+    fi
 fi
 
 prompt 'Pair PS4/PS5 controller now? [Y/n]' y || exit 0
-mac=
-while :; do
-    printf 'Hold the share/create and PS buttons until the light bar flashes.\n'
-    printf 'Preparing to scan...\n'
-    sleep 5
-    printf 'Scanning for controller (Ctrl-C to abort)...\n'
-    # LC_ALL=C forces PCRE into byte mode: under a UTF-8 locale -P validates its
-    # input, so a controller advertising a name with invalid bytes would make grep
-    # skip that line instead of matching it. -a covers the related "binary file"
-    # bail-out. -m1 exits at the first hit => bluetoothctl takes SIGPIPE => the
-    # D-Bus disconnect stops discovery.
-    mac=$(bluetoothctl --timeout "$SCAN_SECS" scan on |
-          LC_ALL=C grep -Paoi -m1 "$RE")
+printf 'Hold PS + share/create until the light bar blinks rapidly.\n'
+printf 'Preparing to scan...\n'
+sleep 5
+printf 'Scanning for controller (Ctrl-C to abort)...\n'
 
-    [[ -n $mac ]] && break
-    prompt 'No PS4 or PS5 controller found. Retry? [Y/n]' y || exit 1
+while :; do
+    mac=
+    until [[ -n $mac ]]; do
+        # LC_ALL=C forces PCRE into byte mode: under a UTF-8 locale -P validates its
+        # input, so a controller advertising a name with invalid bytes would make grep
+        # skip that line instead of matching it. -a covers the related "binary file"
+        # bail-out. -m1 exits at the first hit => bluetoothctl takes SIGPIPE => the
+        # D-Bus disconnect stops discovery.
+        mac=$(bluetoothctl --timeout "$SCAN_SECS" scan on |
+              LC_ALL=C grep -Paoi -m1 "$RE")
+    done
+    printf 'Controller found. Pairing [%s]...\n' "$mac"
+
+    # Pair can fail for weird reasons, so only check the last command's value
+    bluetoothctl --agent NoInputNoOutput pair "$mac"
+    bluetoothctl trust "$mac"
+    if bluetoothctl connect "$mac"; then
+        printf 'Controller successfully paired.\n'
+        break
+    else
+        prompt 'No PS4 or PS5 controller found. Retry? [Y/n]' y || break
+    fi
 done
 
-printf 'Controller found. Pairing [%s]...\n' "$mac"
-bluetoothctl --agent NoInputNoOutput pair "$mac" || exit 1
-printf 'Controller successfully paired.\n'
