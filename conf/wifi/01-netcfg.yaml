@@ -1,0 +1,5 @@
+# Automatically installed by f1tenth_setup
+
+network:
+  version: 2
+  renderer: networkd

@@ -91,6 +91,32 @@ install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
 # Install scripts
 install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/*
 
+# ---- Wi-Fi -------------------------------------------------------------
+# networkd, through netplan, manages all networking; NetworkManager is masked.
+# The car joins exactly one network, from config: conf/wifi/10-wifi.yaml with
+# $WIFI_SSID and $WIFI_PASS filled in. 01-netcfg.yaml (the first-boot
+# wizard's Wi-Fi) is replaced with one that keeps only the renderer, so the
+# wizard's network can't come back next to ours. NetworkManager's own copies
+# (90-NM-*.yaml) are removed.
+# Takes effect at the next reboot; nothing is applied live, so an SSH session
+# over Wi-Fi isn't cut off mid-setup.
+systemctl disable NetworkManager.service NetworkManager-wait-online.service 2>/dev/null || true
+systemctl mask NetworkManager.service NetworkManager-wait-online.service
+rm -f /etc/netplan/90-NM-*.yaml
+
+if [ -n "${WIFI_SSID:-}" ]; then
+    install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/wifi/01-netcfg.yaml
+    tmpl=$(<"${SCRIPT_DIR}"/conf/wifi/10-wifi.yaml)
+    tmpl=${tmpl//'$WIFI_SSID'/$WIFI_SSID}
+    tmpl=${tmpl//'$WIFI_PASS'/${WIFI_PASS:-}}
+    (umask 077; printf '%s\n' "$tmpl" >/etc/netplan/10-wifi.yaml)
+    chmod 600 /etc/netplan/10-wifi.yaml
+    netplan generate
+    printf "Wi-Fi set to %s. It takes effect after a reboot.\n" "$WIFI_SSID"
+else
+    printf "WIFI_SSID is not set; the Wi-Fi configuration was left as it is.\n"
+fi
+
 # Set tty login as default (we're removing desktop environment)
 systemctl set-default multi-user.target
 

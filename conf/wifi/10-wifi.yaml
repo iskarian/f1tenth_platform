@@ -1,0 +1,11 @@
+# Automatically installed by f1tenth_setup
+
+network:
+  version: 2
+  wifis:
+    wlP1p1s0:
+      dhcp4: yes
+      optional: true
+      access-points:
+        "$WIFI_SSID":
+          password: "$WIFI_PASS"
