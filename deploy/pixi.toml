@@ -1,0 +1,20 @@
+# The car environment that remote-setup.sh packs for pixi-unpack.
+# remote-setup.sh copies this file into its work directory and publishes the
+# stack (f1tenth_system) into ./release next to it, so the stack's own
+# packages come from there and everything they need from the channels below.
+[workspace]
+channels = [
+  "./release",
+  "https://prefix.dev/robostack-jazzy",
+  "https://prefix.dev/conda-forge"
+]
+
+channel-priority = "strict"
+
+platforms = [ { name = "jetson-orin", platform = "linux-aarch64", cuda = "13" } ]
+
+[dependencies]
+ros-jazzy-f1tenth-stack = "*"
+# f1tenth-unlv runs "ros2 launch"; ros2run is for running nodes by hand.
+ros-jazzy-ros2launch = "*"
+ros-jazzy-ros2run = "*"

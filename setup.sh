@@ -252,9 +252,18 @@ if [ -n "$STACK_PACK" ]; then
         echo "!! $STACK_PACK needs packed.tar and pixi-unpack (remote-setup.sh copies both)" >&2
         exit 1
     }
-    rm -rf "$STACK_HOME"
+    # Keep the old stack until the new one unpacks, and put it back if not.
+    rm -rf "$STACK_HOME.old"
+    [ ! -e "$STACK_HOME" ] || mv "$STACK_HOME" "$STACK_HOME.old"
     install -d -m 755 "$STACK_HOME"
-    "$STACK_PACK/pixi-unpack" --output-directory "$STACK_HOME" --shell bash "$STACK_PACK/packed.tar"
+    if "$STACK_PACK/pixi-unpack" --output-directory "$STACK_HOME" --shell bash "$STACK_PACK/packed.tar"; then
+        rm -rf "$STACK_HOME.old"
+    else
+        rm -rf "$STACK_HOME"
+        [ ! -e "$STACK_HOME.old" ] || mv "$STACK_HOME.old" "$STACK_HOME"
+        echo "!! The stack didn't unpack. The car keeps its previous stack." >&2
+        exit 1
+    fi
 else
     printf "No --stack given; the car stack was not installed or updated.\n"
     printf "To install it, run remote-setup.sh from the TA laptop.\n\n"

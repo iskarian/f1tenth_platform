@@ -16,6 +16,9 @@ set -euo pipefail
 
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 PIXI_INSTALL_URL="https://pixi.prefix.dev/latest/installation/"
+# pixi-pack packs the stack here, and pixi-unpack (same version) unpacks it
+# on the car.
+PIXI_PACK_VERSION="0.7.12"
 USB_ADDR="192.168.55.1"
 
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
@@ -169,30 +172,50 @@ fi
 # ---- Build and pack the stack ---------------------------------------------
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_setup"
+mkdir -p "$UNPACK_CACHE"
 
-# A fresh clone, so only committed work is packed. For a checkout on this
-# laptop, set STACK_REPO to file:///path/to/f1tenth_system.
+# Only committed work is packed. For a checkout on this laptop, set
+# STACK_REPO to file:///path/to/f1tenth_system.
+# The checkout is kept in the cache and reused, along with its .pixi build
+# environments (many GB). A fresh clone in /tmp each run filled the disk.
 [ -n "${STACK_REPO:-}" ] && [ -n "${STACK_BRANCH:-}" ] ||
     die "Set STACK_REPO and STACK_BRANCH in config."
-STACK_SRC="$WORK/f1tenth_system"
-say "Cloning $STACK_REPO ($STACK_BRANCH)"
-git clone --quiet --depth 1 --recurse-submodules --shallow-submodules \
-    --branch "$STACK_BRANCH" "$STACK_REPO" "$STACK_SRC"
+STACK_SRC="$UNPACK_CACHE/f1tenth_system"
+exec 9>"$UNPACK_CACHE/stack.lock"
+flock -n 9 || die "Another remote-setup.sh is building the stack. Wait for it to finish."
+if [ -d "$STACK_SRC/.git" ] &&
+   [ "$(git -C "$STACK_SRC" remote get-url origin)" = "$STACK_REPO" ]; then
+    say "Updating $STACK_SRC from $STACK_REPO ($STACK_BRANCH)"
+    git -C "$STACK_SRC" fetch --quiet --depth 1 origin "$STACK_BRANCH"
+    git -C "$STACK_SRC" checkout --quiet --force FETCH_HEAD
+    git -C "$STACK_SRC" submodule update --quiet --init --recursive --force --depth 1
+    # Remove anything left from the last run, but keep the .pixi/ build cache.
+    git -C "$STACK_SRC" clean -ffdxq -e /.pixi/
+    git -C "$STACK_SRC" submodule foreach --quiet --recursive git clean -ffdxq
+else
+    rm -rf "$STACK_SRC"
+    say "Cloning $STACK_REPO ($STACK_BRANCH)"
+    git clone --quiet --depth 1 --recurse-submodules --shallow-submodules \
+        --branch "$STACK_BRANCH" "$STACK_REPO" "$STACK_SRC"
+fi
 
-say "Building and packing the stack (pixi run -e deploy pack)"
-(cd "$STACK_SRC" && pixi run -e deploy pack)
-[ -f "$STACK_SRC/packed.tar" ] ||
-    die "pixi run -e deploy pack finished, but $STACK_SRC/packed.tar is missing."
+# Publish the stack into a local channel next to the car environment
+# (deploy/pixi.toml), then lock and pack that. No pixi-pack cache: it goes by
+# file name, so it would pack stale copies of rebuilt stack packages.
+PACK_DIR="$UNPACK_CACHE/pack"
+rm -rf "$PACK_DIR" && mkdir -p "$PACK_DIR"
+cp "$SCRIPT_DIR/deploy/pixi.toml" "$PACK_DIR/"
+say "Building and packing the stack"
+(cd "$STACK_SRC" && pixi run publish "$PACK_DIR/release" linux-aarch64)
+(cd "$PACK_DIR" && pixi lock &&
+    pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack --platform jetson-orin -o packed.tar)
 
-# pixi-unpack for the car, the same version as the stack's locked pixi-pack.
+# pixi-unpack for the car, the same version as pixi-pack.
 # Cached per version, so a re-run works when this laptop has no internet.
-PIXI_PACK_VERSION=$(cd "$STACK_SRC" && pixi run -e deploy pixi-pack --version 2>/dev/null | awk '{print $2}')
-[ -n "$PIXI_PACK_VERSION" ] || die "Can't get the pixi-pack version from the stack's deploy environment."
-UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_setup"
 UNPACK_BIN="$UNPACK_CACHE/pixi-unpack-$PIXI_PACK_VERSION-aarch64"
 if [ ! -x "$UNPACK_BIN" ]; then
     say "Downloading pixi-unpack $PIXI_PACK_VERSION for the car"
-    mkdir -p "$UNPACK_CACHE"
     curl -fsSL -o "$UNPACK_BIN.part" \
         "https://github.com/Quantco/pixi-pack/releases/download/v$PIXI_PACK_VERSION/pixi-unpack-aarch64-unknown-linux-musl"
     chmod +x "$UNPACK_BIN.part"
@@ -221,7 +244,7 @@ say "Copying the setup repo and the stack to $CAR:$REMOTE_DIR"
 rsync -a --exclude=/.git/ -e "ssh ${SSH_OPTS[*]}" \
     "$SCRIPT_DIR/" "$TARGET:$REMOTE_DIR/"
 rsync -a --mkpath -e "ssh ${SSH_OPTS[*]}" \
-    "$STACK_SRC/packed.tar" "$TARGET:$REMOTE_DIR/stack/packed.tar"
+    "$PACK_DIR/packed.tar" "$TARGET:$REMOTE_DIR/stack/packed.tar"
 rsync -a -e "ssh ${SSH_OPTS[*]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-unpack"
 rsync -a -e "ssh ${SSH_OPTS[*]}" "$PIXI_BIN" "$TARGET:$REMOTE_DIR/pixi"
 
