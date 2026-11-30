@@ -82,6 +82,11 @@ if [ -n "$ADMIN_USER" ]; then
     usermod -a -G dialout,input,users "$ADMIN_USER"
 fi
 
+# New accounts (adduser) join the same groups, plus student, which marks the
+# team accounts. This replaces the stock file, which listed each setting twice.
+groupadd -f student
+install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
+
 # Ethernet port setup for Hokuyo LIDAR
 install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml
 # Device naming rules for VESC and controllers
