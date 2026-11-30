@@ -75,7 +75,7 @@ systemctl reset-failed dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.
 
 # Package updates
 apt-get update
-apt-get install --show-progress -y fwupd curl wget nano vim evtest
+apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
 # Remove graphical environment
 purge_installed ubuntu-desktop gdm3 snapd \
                 'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
@@ -98,7 +98,7 @@ setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
 export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
 
 curl -fsSL https://pixi.sh/install.sh |
-    env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 bash
+    env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 PIXI_NO_TELEMETRY=1 bash
 # The release tarball's owner (uid 1001) survives extraction. Team accounts
 # get uids from 1001 up, so one of them would own the shared pixi binary.
 chown root:root /usr/local/bin/pixi
