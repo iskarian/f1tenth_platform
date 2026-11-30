@@ -106,24 +106,16 @@ if [ -z "$ADDR" ]; then
 fi
 say "Connecting to $CAR at $ADDR."
 
-# ---- SSH access as root -------------------------------------------------------
-# Everything after this runs as root over SSH with this laptop's key, so a
-# re-run asks for no passwords. If root doesn't accept this laptop's key yet
-# (a new car, or a new laptop), copy it there once: ssh-copy-id to the admin
-# account (its password), then sudo copies the same key to root (the same
-# password again). sshd's default, PermitRootLogin prohibit-password, allows
-# root to log in with a key but never with a password.
-TARGET="root@$ADDR"
-ADMIN_TARGET="$CAR_ADMIN@$ADDR"
+# ---- SSH access ---------------------------------------------------------------
+# Everything after this runs as CAR_ADMIN over SSH with this laptop's key.
+# ssh-copy-id copies the key once, with CAR_ADMIN's password. setup.sh lets
+# CAR_ADMIN use sudo without a password, so only the first run asks again.
+TARGET="$CAR_ADMIN@$ADDR"
 
 car() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
-root_key_works() { car -o BatchMode=yes true 2>/dev/null; }
+car -o BatchMode=yes true 2>/dev/null || ssh-copy-id "${SSH_OPTS[@]}" "$TARGET"
 
-if ! root_key_works; then
-    ssh-copy-id "${SSH_OPTS[@]}" "$ADMIN_TARGET"
-    ssh -t "${SSH_OPTS[@]}" "$ADMIN_TARGET" \
-        'sudo sh -c "install -d -m 700 /root/.ssh && cat $HOME/.ssh/authorized_keys >>/root/.ssh/authorized_keys"'
-fi
+i
 
 remote_host=$(car hostname)
 if [ "$remote_host" != "$CAR" ]; then
@@ -196,8 +188,8 @@ SETUP_ARGS="--stack $REMOTE_DIR/packed.sh --pixi $REMOTE_DIR/pixi"
 [ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
 # After a good run, setup-controller pairs a controller. It stays on the car
 # for the admin to run later.
-SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR &&
-    { setup-controller; echo 'Setup complete. Run reboot to apply the changes.'; }"
+SETUP_CMD="sudo $REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR &&
+    { sudo setup-controller; echo 'Setup complete. Run sudo reboot to apply the changes.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     printf 'If the connection drops, run ssh %s and then tmux attach -t f1setup.\n' "$TARGET"

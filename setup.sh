@@ -2,7 +2,7 @@
 #
 # ######## Jetson Setup ########
 #
-# remote-setup.sh copies this repo to the car and runs this there, as root.
+# remote-setup.sh copies this repo to the car and runs this there with sudo.
 # Please keep this script idempotent.
 #
 
@@ -48,6 +48,13 @@ chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
 # Add admin user to input group for joystick access
 usermod -a -G dialout,input,users "$CAR_ADMIN"
+
+# CAR_ADMIN uses sudo without a password, so a re-run of remote-setup.sh asks for none.
+SUDOERS=$(mktemp)
+echo "$CAR_ADMIN ALL=(ALL) NOPASSWD: ALL" >"$SUDOERS"
+visudo -cqf "$SUDOERS"
+install -m 440 "$SUDOERS" /etc/sudoers.d/f1tenth-admin
+rm -f "$SUDOERS"
 
 # New accounts (adduser) join the same groups, plus student, which marks the
 # team accounts. This replaces the stock file, which listed each setting twice.
