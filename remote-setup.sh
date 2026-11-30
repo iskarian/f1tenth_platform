@@ -2,7 +2,7 @@
 #
 # ######## Remote setup, run on the TA's laptop ########
 #
-#   ./remote-setup.sh CAR [--addr ADDRESS] [--offline]
+#   ./remote-setup.sh CAR [--addr ADDRESS]
 #
 # Builds and packs the car stack here, copies it and this repo to the car,
 # and runs setup.sh there. Settings come from ./config (copy it from
@@ -25,20 +25,17 @@ die() { printf '!! %s\n' "$*" >&2; exit 1; }
 say() { printf '==> %s\n' "$*"; }
 
 usage() {
-    printf 'usage: %s CAR [--addr ADDRESS] [--offline]\n' "$0" >&2
+    printf 'usage: %s CAR [--addr ADDRESS]\n' "$0" >&2
     printf '  CAR is the car hostname, as used in config (TEAMS).\n' >&2
     printf '  Without --addr, tries CAR.local, then %s (USB-C).\n' "$USB_ADDR" >&2
-    printf '  --offline skips apt on the car. remote-setup.sh also uses it when\n' >&2
-    printf '  the car has no internet access.\n' >&2
     exit 2
 }
 
 # ---- Arguments ----------------------------------------------------------
-CAR="" ADDR="" OFFLINE=0
+CAR="" ADDR=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --addr)    [ $# -ge 2 ] || usage; ADDR=$2; shift 2 ;;
-        --offline) OFFLINE=1; shift ;;
         -h|--help) usage ;;
         -*)        usage ;;
         *)         [ -z "$CAR" ] || usage; CAR=$1; shift ;;
@@ -169,21 +166,9 @@ REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$TARGET:$REMOTE_DIR/"
 
-# tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
-# have it yet (setup.sh installs it), so fall back to a plain session.
-# setup.sh needs the internet for apt. If the car
-# can't reach the Ubuntu mirror (DNS and HTTP), it runs with --offline.
-if [ "$OFFLINE" -eq 0 ] &&
-   ! car 'timeout 5 bash -c ": </dev/tcp/ports.ubuntu.com/80"' 2>/dev/null; then
-    printf '%s has no internet access, so setup.sh skips apt (--offline).\n' "$CAR"
-    OFFLINE=1
-fi
-SETUP_ARGS="--stack $REMOTE_DIR/packed.sh"
-[ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
-# After a good run, setup-controller pairs a controller. It stays on the car
-# for the admin to run later.
-SETUP_CMD="sudo $REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR &&
-    { sudo setup-controller; echo 'Setup complete. Run sudo reboot to apply the changes.'; }"
+# tmux keeps setup.sh running if SSH drops, but a fresh car may not have it yet.
+SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh &&
+    { setup-controller; echo 'Setup complete. System-level configuration changes (including wifi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     printf 'If the connection drops, run ssh %s and then tmux attach -t f1setup.\n' "$TARGET"

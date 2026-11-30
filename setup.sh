@@ -8,13 +8,11 @@
 
 set -euo pipefail
 
-usage() { echo "usage: $0 [--offline] --stack FILE" >&2; exit 1; }
+usage() { echo "usage: $0 --stack FILE" >&2; exit 1; }
 
 STACK_PACK=""
-OFFLINE=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --offline) OFFLINE=1; shift ;;
         --stack)   [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
@@ -138,10 +136,12 @@ systemctl mask --now dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.se
 purge_installed ubuntu-desktop gdm3 snapd \
                 'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
 # Package installs, and an upgrade to the latest minor release
-if [ "$OFFLINE" -eq 0 ]; then
+if timeout 5 bash -c ': </dev/tcp/ports.ubuntu.com/80' 2>/dev/null; then
     apt-get update
     apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
     apt-get dist-upgrade --show-progress -y
+else
+    echo "No internet, so apt is skipped."
 fi
 apt-get clean
 
