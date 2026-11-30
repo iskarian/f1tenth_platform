@@ -29,19 +29,10 @@ SSID=$1
 [ "$(id -u)" -eq 0 ] || { echo "wifi-connect: run it with sudo" >&2; exit 1; }
 [ -f "$TEMPLATE" ] || { echo "wifi-connect: $TEMPLATE is missing; re-run setup" >&2; exit 1; }
 
-# Dropping Wi-Fi ends an SSH session that came in over Wi-Fi.
-if [ -n "${SSH_CONNECTION:-}" ]; then
-    local_ip=$(awk '{print $3}' <<<"$SSH_CONNECTION")
-    if ip -4 -o addr show dev "$IFACE" | grep -qF " $local_ip/"; then
-        echo "You're connected over Wi-Fi; this session will drop. Use the USB-C link instead." >&2
-        read -r -p "Go on anyway? [y/N] " a
-        [[ ${a:-n} == [yY]* ]] || exit 1
-    fi
-fi
+echo "If you're connected over Wi-Fi, this session may drop. The USB-C link stays up."
 
 read -r -s -p "Password for $SSID: " PASS
 printf '\n'
-[ ${#PASS} -ge 8 ] || { echo "wifi-connect: WPA passwords are at least 8 characters" >&2; exit 1; }
 
 revert() {
     rm -f "$RUN_FILE"

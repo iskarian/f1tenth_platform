@@ -83,7 +83,7 @@ if [ -n "$ADMIN_USER" ]; then
 fi
 
 # Ethernet port setup for Hokuyo LIDAR
-install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/*
+install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml
 # Device naming rules for VESC and controllers
 install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
 # Disable wifi power saving
@@ -93,7 +93,7 @@ install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/*
 
 # ---- Wi-Fi -------------------------------------------------------------
 # networkd, through netplan, manages all networking; NetworkManager is masked.
-# The car joins exactly one network, from config: conf/wifi/10-wifi.yaml with
+# The car joins exactly one network, from config: conf/netplan/10-wifi.yaml with
 # $WIFI_SSID and $WIFI_PASS filled in. 01-netcfg.yaml (the first-boot
 # wizard's Wi-Fi) is replaced with one that keeps only the renderer, so the
 # wizard's network can't come back next to ours. NetworkManager's own copies
@@ -106,10 +106,10 @@ rm -f /etc/netplan/90-NM-*.yaml
 
 # wifi-connect (the temporary change) fills in the same template.
 WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
-install -D -m 644 "${SCRIPT_DIR}"/conf/wifi/10-wifi.yaml "$WIFI_TEMPLATE"
+install -D -m 644 "${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml "$WIFI_TEMPLATE"
 
 if [ -n "${WIFI_SSID:-}" ]; then
-    install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/wifi/01-netcfg.yaml
+    install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/01-netcfg.yaml
     tmpl=$(<"$WIFI_TEMPLATE")
     tmpl=${tmpl//'$WIFI_SSID'/$WIFI_SSID}
     tmpl=${tmpl//'$WIFI_PASS'/${WIFI_PASS:-}}
