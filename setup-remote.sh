@@ -25,7 +25,7 @@ usage() {
     printf 'usage: %s CAR [--ip ADDRESS] [--offline]\n' "$0" >&2
     printf '  CAR is the car hostname, as used in config (TEAMS).\n' >&2
     printf '  Without --ip, tries CAR, then CAR.local, then %s (USB-C).\n' "$USB_ADDR" >&2
-    printf '  --offline skips apt and pixi on the car; without it, it is used when\n' >&2
+    printf '  --offline skips apt on the car; without it, it is used when\n' >&2
     printf '  the car has no internet access.\n' >&2
     exit 2
 }
@@ -199,6 +199,22 @@ if [ ! -x "$UNPACK_BIN" ]; then
     mv "$UNPACK_BIN.part" "$UNPACK_BIN"
 fi
 
+# pixi for the car, the same version as this laptop's. The tarball is checked
+# against its release checksum (the bare binary has none), then cached.
+PIXI_LAPTOP_VERSION=$(pixi --version | awk '{print $2}')
+PIXI_BIN="$UNPACK_CACHE/pixi-$PIXI_LAPTOP_VERSION-aarch64"
+if [ ! -x "$PIXI_BIN" ]; then
+    say "Downloading pixi $PIXI_LAPTOP_VERSION for the car"
+    pixi_url="https://github.com/prefix-dev/pixi/releases/download/v$PIXI_LAPTOP_VERSION/pixi-aarch64-unknown-linux-musl.tar.gz"
+    curl -fsSL -o "$WORK/pixi.tar.gz" "$pixi_url"
+    pixi_sum=$(curl -fsSL "$pixi_url.sha256" | awk '{print $1}')
+    echo "$pixi_sum  $WORK/pixi.tar.gz" | sha256sum -c --quiet ||
+        die "The pixi download doesn't match its checksum."
+    tar -xzf "$WORK/pixi.tar.gz" -O pixi >"$PIXI_BIN.part"
+    chmod +x "$PIXI_BIN.part"
+    mv "$PIXI_BIN.part" "$PIXI_BIN"
+fi
+
 # ---- Copy to the car and run setup.sh --------------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR:$REMOTE_DIR"
@@ -207,17 +223,18 @@ rsync -a --exclude=/.git/ -e "ssh ${SSH_OPTS[*]}" \
 rsync -a --mkpath -e "ssh ${SSH_OPTS[*]}" \
     "$STACK_SRC/packed.tar" "$TARGET:$REMOTE_DIR/stack/packed.tar"
 rsync -a -e "ssh ${SSH_OPTS[*]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-unpack"
+rsync -a -e "ssh ${SSH_OPTS[*]}" "$PIXI_BIN" "$TARGET:$REMOTE_DIR/pixi"
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
-# setup.sh needs the internet for apt and the pixi installer. If the car
+# setup.sh needs the internet for apt. If the car
 # can't reach the Ubuntu mirror (DNS and HTTP), it runs with --offline.
 if [ "$OFFLINE" -eq 0 ] &&
    ! car 'timeout 5 bash -c ": </dev/tcp/ports.ubuntu.com/80"' 2>/dev/null; then
-    say "$CAR has no internet access, so setup.sh skips apt and pixi (--offline)."
+    say "$CAR has no internet access, so setup.sh skips apt (--offline)."
     OFFLINE=1
 fi
-SETUP_ARGS="--stack $REMOTE_DIR/stack"
+SETUP_ARGS="--stack $REMOTE_DIR/stack --pixi $REMOTE_DIR/pixi"
 [ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
 SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR"
 say "Running setup.sh on $CAR."

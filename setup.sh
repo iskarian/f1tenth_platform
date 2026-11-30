@@ -8,17 +8,20 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--offline] [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
-    echo "  --offline: skip the steps that need the internet (apt updates and installs, pixi)" >&2
+    echo "usage: sudo $0 [--offline] [--stack PACK_DIR] [--pixi FILE]   (setup-remote.sh runs this for you)" >&2
+    echo "  --offline: skip the steps that need the internet (apt updates and installs)" >&2
+    echo "  --pixi:    install FILE as /usr/local/bin/pixi (setup-remote.sh passes this)" >&2
     echo "  --stack: install the car stack from PACK_DIR/packed.tar (setup-remote.sh passes this)" >&2
     exit 1
 }
 
 STACK_PACK=""
+PIXI_FILE=""
 OFFLINE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --offline) OFFLINE=1; shift ;;
+        --pixi)    [ $# -ge 2 ] || usage; PIXI_FILE=$(realpath "$2"); shift 2 ;;
         --stack) [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
@@ -27,10 +30,6 @@ done
 if [ "$(id -u)" -ne 0 ]; then
     usage
 fi
-
-# Some ways of starting this script (systemd-run, a bare service) leave HOME
-# unset, and the pixi installer needs it. Use root's home in that case.
-export HOME="${HOME:-/root}"
 
 # Any unhandled failure ends the script with an explanation 
 on_err() {                       # $1 = line number of the failing command
@@ -204,7 +203,6 @@ apt-get clean
 # Environments stay per-user in ~/.pixi (PIXI_HOME left unset); only the
 # package cache is shared, via the `users` group.
 PIXI_CACHE=/var/cache/pixi
-PIXI_VERSION=latest
 
 # setgid -> new entries inherit group `users`; the default ACL -> they also
 # inherit group *write*, which pixi would otherwise drop (it creates cache
@@ -214,14 +212,12 @@ setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
 
 export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
 
-if [ "$OFFLINE" -eq 0 ]; then
-    curl -fsSL https://pixi.sh/install.sh |
-        env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 PIXI_NO_TELEMETRY=1 bash
-    # The release tarball's owner (uid 1001) survives extraction. Team accounts
-    # get uids from 1001 up, so one of them would own the shared pixi binary.
-    chown root:root /usr/local/bin/pixi
+# setup-remote.sh brings pixi from the TA laptop (same version), so this
+# works offline. Owned by root: team accounts must not own the shared binary.
+if [ -n "$PIXI_FILE" ]; then
+    install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
 else
-    printf "Offline: skipping the pixi install.\n"
+    printf "No --pixi given; pixi was not installed or updated.\n"
 fi
 
 # Per-user settings. Login shells only -- systemd units and cron need
