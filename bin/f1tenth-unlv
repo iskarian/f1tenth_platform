@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Automatically installed by f1tenth_setup
-#
-# Start the f1tenth stack. Extra arguments are launch arguments, e.g.
-#   f1tenth-unlv vesc_config:=/home/user/config/vesc.yaml
-#
+# Start the f1tenth stack.
+
 set -eo pipefail
 
 STACK_HOME=/opt/f1tenth-unlv
 
-# TODO: print usage on --help, as above.
+if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
+    echo "usage: f1tenth-unlv [ARG:=VALUE]..."
+    echo "Starts the f1tenth stack. Arguments go to the launch file, e.g."
+    echo "  f1tenth-unlv vesc_config:=/home/user/config/vesc.yaml"
+    exit 0
+fi
 
 if [ ! -f "$STACK_HOME/activate.sh" ]; then
     echo "!! The stack isn't installed at $STACK_HOME. Ask a TA to run remote-setup.sh." >&2
