@@ -54,7 +54,7 @@ if ! command -v pixi >/dev/null; then
     printf '   then open a new terminal and run this script again.\n' >&2
     exit 1
 fi
-for tool in git ssh ssh-copy-id rsync curl; do
+for tool in git ssh ssh-copy-id curl; do
     command -v "$tool" >/dev/null || die "$tool is not installed on this computer."
 done
 
@@ -219,12 +219,11 @@ fi
 # ---- Copy to the car and run setup.sh --------------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR:$REMOTE_DIR"
-rsync -a --exclude=/.git/ -e "ssh ${SSH_OPTS[*]}" \
-    "$SCRIPT_DIR/" "$TARGET:$REMOTE_DIR/"
-rsync -a --mkpath -e "ssh ${SSH_OPTS[*]}" \
-    "$PACK_DIR/packed.tar" "$TARGET:$REMOTE_DIR/stack/packed.tar"
-rsync -a -e "ssh ${SSH_OPTS[*]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-unpack"
-rsync -a -e "ssh ${SSH_OPTS[*]}" "$PIXI_BIN" "$TARGET:$REMOTE_DIR/pixi"
+car mkdir "$REMOTE_DIR/stack"
+scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$TARGET:$REMOTE_DIR/"
+scp "${SSH_OPTS[@]}" "$PACK_DIR/packed.tar" "$TARGET:$REMOTE_DIR/stack/"
+scp "${SSH_OPTS[@]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-unpack"
+scp "${SSH_OPTS[@]}" "$PIXI_BIN" "$TARGET:$REMOTE_DIR/pixi"
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
