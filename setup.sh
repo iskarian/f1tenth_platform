@@ -8,10 +8,10 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--offline] [--stack PACK_DIR] [--pixi FILE]   (setup-remote.sh runs this for you)" >&2
+    echo "usage: sudo $0 [--offline] [--stack PACK_DIR] [--pixi FILE]   (remote-setup.sh runs this for you)" >&2
     echo "  --offline: skip the steps that need the internet (apt updates and installs)" >&2
-    echo "  --pixi:    install FILE as /usr/local/bin/pixi (setup-remote.sh passes this)" >&2
-    echo "  --stack: install the car stack from PACK_DIR/packed.tar (setup-remote.sh passes this)" >&2
+    echo "  --pixi:    install FILE as /usr/local/bin/pixi (remote-setup.sh passes this)" >&2
+    echo "  --stack: install the car stack from PACK_DIR/packed.tar (remote-setup.sh passes this)" >&2
     exit 1
 }
 
@@ -64,7 +64,7 @@ purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that ar
 # Directory this file is in
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 
-# Settings from config (setup-remote.sh copies it here). Without it, the
+# Settings from config (remote-setup.sh copies it here). Without it, the
 # steps that need it are skipped.
 CONFIG="${SCRIPT_DIR}/config"
 if [ -f "$CONFIG" ]; then
@@ -73,7 +73,7 @@ if [ -f "$CONFIG" ]; then
 else
     printf "No config file next to setup.sh; Wi-Fi will not be configured.\n"
 fi
-# setup-remote.sh runs this as root, so SUDO_USER is unset; config names the admin.
+# remote-setup.sh runs this as root, so SUDO_USER is unset; config names the admin.
 ADMIN_USER="${CAR_ADMIN:-${SUDO_USER:-}}"
 
 # Prevent unnecessary cron tasks from causing lag spikes
@@ -212,7 +212,7 @@ setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
 
 export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
 
-# setup-remote.sh brings pixi from the TA laptop (same version), so this
+# remote-setup.sh brings pixi from the TA laptop (same version), so this
 # works offline. Owned by root: team accounts must not own the shared binary.
 if [ -n "$PIXI_FILE" ]; then
     install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
@@ -242,14 +242,14 @@ fi
 trap - INT
 
 # ---- Car stack ---------------------------------------------------------
-# The stack is packed on the TA's laptop (setup-remote.sh). Unpack it into
+# The stack is packed on the TA's laptop (remote-setup.sh). Unpack it into
 # STACK_HOME; f1tenth-unlv sources its activate.sh and starts the stack.
 # activate.sh holds absolute paths, so unpack in place, not elsewhere and move.
 STACK_HOME=/opt/f1tenth-unlv
 install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
 if [ -n "$STACK_PACK" ]; then
     [ -f "$STACK_PACK/packed.tar" ] && [ -x "$STACK_PACK/pixi-unpack" ] || {
-        echo "!! $STACK_PACK needs packed.tar and pixi-unpack (setup-remote.sh copies both)" >&2
+        echo "!! $STACK_PACK needs packed.tar and pixi-unpack (remote-setup.sh copies both)" >&2
         exit 1
     }
     rm -rf "$STACK_HOME"
@@ -257,7 +257,7 @@ if [ -n "$STACK_PACK" ]; then
     "$STACK_PACK/pixi-unpack" --output-directory "$STACK_HOME" --shell bash "$STACK_PACK/packed.tar"
 else
     printf "No --stack given; the car stack was not installed or updated.\n"
-    printf "To install it, run setup-remote.sh from the TA laptop.\n\n"
+    printf "To install it, run remote-setup.sh from the TA laptop.\n\n"
 fi
 
 

@@ -2,7 +2,7 @@
 #
 # Bash: SETTING=value lines, no spaces around "=".
 #
-# Copy this file to "config" and edit it there. setup.sh and setup-remote.sh
+# Copy this file to "config" and edit it there. setup.sh and remote-setup.sh
 # source "config". It holds the Wi-Fi password, so git ignores it.
 
 # ---- Wi-Fi -------------------------------------------------------------
@@ -11,12 +11,12 @@ WIFI_SSID="UNLV-PSK"
 WIFI_PASS="CHANGE_ME"
 
 # ---- Admin account on the car ------------------------------------------
-# The account made in the Jetson's first-boot wizard. setup-remote.sh logs
+# The account made in the Jetson's first-boot wizard. remote-setup.sh logs
 # in as this user and runs setup.sh with sudo.
 CAR_ADMIN="f1-unlv"
 
 # ---- Car stack ---------------------------------------------------------
-# The f1tenth_system repo and branch setup-remote.sh clones, builds, and
+# The f1tenth_system repo and branch remote-setup.sh clones, builds, and
 # packs. Only committed work is used. For a checkout on this laptop, use
 # STACK_REPO="file:///path/to/f1tenth_system".
 STACK_REPO="https://github.com/iskarian/f1tenth_system"
@@ -24,9 +24,9 @@ STACK_BRANCH="jazzy-devel-unlv-pixi"
 
 # ---- Team accounts -----------------------------------------------------
 # One line per team account: "car:username:ROS_DOMAIN_ID" (ID 0 to 100).
-# "car" is the car's hostname, as given to setup-remote.sh:
-#   ./setup-remote.sh vader [--ip ADDRESS]
-# Without --ip, setup-remote.sh tries vader, then vader.local, then the
+# "car" is the car's hostname, as given to remote-setup.sh:
+#   ./remote-setup.sh vader [--ip ADDRESS]
+# Without --ip, remote-setup.sh tries vader, then vader.local, then the
 # USB-C address 192.168.55.1.
 # Usernames and domain IDs must be unique across all cars.
 # Each car is made to match its lines: accounts missing from the list are

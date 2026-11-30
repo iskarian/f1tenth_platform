@@ -9,7 +9,7 @@ STACK_HOME=/opt/f1tenth-unlv
 
 if [ ! -f "$STACK_HOME/activate.sh" ]; then
     echo "f1tenth-unlv: the car stack isn't installed ($STACK_HOME/activate.sh is missing)." >&2
-    echo "Ask a TA to run setup-remote.sh for this car." >&2
+    echo "Ask a TA to run remote-setup.sh for this car." >&2
     exit 1
 fi
 

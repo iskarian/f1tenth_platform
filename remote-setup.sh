@@ -2,7 +2,7 @@
 #
 # ######## Remote setup, run on the TA's laptop ########
 #
-#   ./setup-remote.sh CAR [--ip ADDRESS] [--offline]
+#   ./remote-setup.sh CAR [--ip ADDRESS] [--offline]
 #
 # Builds and packs the car stack here, copies it and this repo to the car,
 # and runs setup.sh there. Settings come from ./config (copy it from
@@ -46,7 +46,7 @@ done
 # ---- Tools on this laptop -------------------------------------------------
 if ! command -v pixi >/dev/null; then
     printf '!! pixi is not installed on this computer.\n' >&2
-    printf '   setup-remote.sh needs it to build the car stack. Install it from:\n' >&2
+    printf '   remote-setup.sh needs it to build the car stack. Install it from:\n' >&2
     printf '     %s\n' "$PIXI_INSTALL_URL" >&2
     printf '   then open a new terminal and run this script again.\n' >&2
     exit 1

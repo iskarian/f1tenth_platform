@@ -15,7 +15,7 @@ usage: sudo wifi-connect SSID
 Joins the Wi-Fi network SSID (WPA/WPA2) and asks for its password.
 This change is TEMPORARY: it lasts until the next reboot, when the car goes
 back to the network in f1tenth_setup's config. To change the network for
-good, edit config on the TA laptop and re-run setup-remote.sh.
+good, edit config on the TA laptop and re-run remote-setup.sh.
 
 If the car gets no DHCP lease within ${LEASE_TIMEOUT}s, it goes back to the
 network in config (not to an earlier wifi-connect network).
