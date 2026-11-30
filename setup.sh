@@ -23,44 +23,42 @@ done
 # Some failures print nothing, so name the failing command.
 trap 'printf "!! setup.sh stopped at line %s (exit %d). The command was %s\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
 
-purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that aren't installed
+purge_installed() {  # purge_installed <pkg|glob>... (skips packages that aren't installed)
     local pkgs
-    # The second status letter is n for packages dpkg knows but hasn't installed.
+    # This is ugly, but there's no clean way to remove packages by glob.
     pkgs=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' "$@" 2>/dev/null |
            awk '$1 !~ /^.n/ { print $2 }' || true)
     [ -n "$pkgs" ] || return 0
     apt purge --auto-remove --show-progress -y $pkgs
 }
 
-# Directory this file is in
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
+WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
 
-# Settings from config, which remote-setup.sh copies here.
+# Read settings from config, which remote-setup.sh copies here.
 # shellcheck source=config.example
 source "${SCRIPT_DIR}/config"
 
 # Prevent unnecessary cron tasks from causing lag spikes
 chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
-# Add admin user to input group for joystick access
+# Add the admin to dialout (VESC) and input (joysticks).
 usermod -a -G dialout,input "$CAR_ADMIN"
 
-# CAR_ADMIN uses sudo without a password, so a re-run of remote-setup.sh asks for none.
+# Add admin to SUDOERS
 SUDOERS=$(mktemp)
 echo "$CAR_ADMIN ALL=(ALL) NOPASSWD: ALL" >"$SUDOERS"
 visudo -cqf "$SUDOERS"
 install -m 440 "$SUDOERS" /etc/sudoers.d/f1tenth-admin
 rm -f "$SUDOERS"
 
-# New accounts (adduser) join the same groups, plus student, which marks the
-# team accounts. This replaces the stock file, which listed each setting twice.
+# New accounts join the hardware groups, plus student (team accounts).
 groupadd -f student
 install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 
 # ---- Team accounts -----------------------------------------------------
-# The accounts in student match the TEAMS lines for this car (its hostname).
-# New ones get DEFAULT_TEAM_PASS, expired so it must be changed at first login. Each
-# gets ~/.ros_env (ROS_DOMAIN_ID), which login shells source via profile.d.
+# student holds this car's TEAMS accounts. New ones get an expired
+# DEFAULT_TEAM_PASS, and each gets ~/.ros_env with its ROS_DOMAIN_ID.
 CAR=$(hostname)
 install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
 declare -A team_ids=()
@@ -78,43 +76,29 @@ for t_user in "${!team_ids[@]}"; do
     fi
     usermod -a -G student "$t_user"
     home=$(getent passwd "$t_user" | cut -d: -f6)
-    # Written as the user, so whatever ~/.ros_env points to, only files
-    # they could write themselves are touched.
+    # Write it as the user, so a symlinked ~/.ros_env only reaches their own files.
     runuser -u "$t_user" -- sh -c 'umask 022; printf "export ROS_DOMAIN_ID=%s\n" "$2" >"$1/.ros_env"' \
         _ "$home" "${team_ids[$t_user]}"
 done
 
-# Accounts in student that TEAMS doesn't list for this car are removed, with
-# their home directories.
+# Remove unused student accounts (deletes home directories)
 IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
 for m in "${members[@]}"; do
     if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then deluser --remove-home "$m"; fi
 done
 
-# Ethernet port setup for Hokuyo LIDAR
 install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml
-# Device naming rules for VESC and controllers
 install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
-# Disable wifi power saving
 install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
-# Install scripts, and the Wi-Fi template that wifi-connect fills in
 install -m 755 -t /usr/local/bin "${SCRIPT_DIR}"/bin/setup-controller "${SCRIPT_DIR}"/bin/wifi-connect
-WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
 install -D -m 644 "${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml "$WIFI_TEMPLATE"
 
 # ---- Wi-Fi -------------------------------------------------------------
-# networkd, through netplan, manages all networking; NetworkManager is masked.
-# The car joins exactly one network, from config: conf/netplan/10-wifi.yaml with
-# $WIFI_SSID and $WIFI_PASS filled in. 01-netcfg.yaml (the first-boot
-# wizard's Wi-Fi) is replaced with one that keeps only the renderer, so the
-# wizard's network can't come back next to ours. NetworkManager's own copies
-# (90-NM-*.yaml) are removed.
-# Takes effect at the next reboot; nothing is applied live, so an SSH session
-# over Wi-Fi isn't cut off mid-setup.
+# networkd only, with the one network from config. It applies at the next
+# reboot, so an SSH session over Wi-Fi stays up.
 systemctl mask NetworkManager.service NetworkManager-wait-online.service
 rm -f /etc/netplan/90-NM-*.yaml
 
-# wifi-connect (the temporary change) fills in the same template.
 if [ -n "${WIFI_SSID:-}" ]; then
     install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/01-netcfg.yaml
     # shellcheck disable=SC2016 # envsubst gets the variable names
@@ -127,9 +111,7 @@ fi
 # Set tty login as default (we're removing desktop environment)
 systemctl set-default multi-user.target
 
-# The dnsmasq and isc-dhcp-server packages stay installed (L4T USB device
-# mode runs /usr/sbin/dhcpd itself), but their own services are unconfigured
-# and fail when apt starts them. Mask them so they never start.
+# Mask these unconfigured services. L4T USB mode runs dhcpd itself.
 systemctl mask --now dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service
 
 # Remove graphical environment (needs no internet)
@@ -146,9 +128,7 @@ fi
 apt-get clean
 
 # ---- Car stack ---------------------------------------------------------
-# The stack is packed on the TA's laptop (remote-setup.sh). Unpack it into
-# STACK_HOME; f1tenth-unlv sources its activate.sh and starts the stack.
-# activate.sh holds absolute paths, so unpack in place, not elsewhere and move.
+# Unpack in place, since activate.sh (which f1tenth-unlv sources) holds absolute paths.
 STACK_HOME=/opt/f1tenth-unlv
 install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
 rm -rf "$STACK_HOME"

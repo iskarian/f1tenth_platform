@@ -1,4 +1,5 @@
 # Automatically installed by f1tenth_setup
+# The car's Wi-Fi network, filled in by setup.sh or wifi-connect.
 
 network:
   version: 2

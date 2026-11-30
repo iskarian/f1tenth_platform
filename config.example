@@ -1,40 +1,39 @@
-# f1tenth_setup configuration, shared by all cars.
+# f1tenth_setup configuration
 #
-# Bash: SETTING=value lines, no spaces around "=".
-#
-# Copy this file to "config" and edit it there. setup.sh and remote-setup.sh
-# source "config". It holds the Wi-Fi password, so git ignores it.
+# Copy this file to "config" and edit it there.
 
 # ---- Wi-Fi -------------------------------------------------------------
-# The one network the car joins (WPA/WPA2 only).
-WIFI_SSID="UNLV-PSK"
+# WPA/WPA2 only
+WIFI_SSID="CHANGE_ME"
 WIFI_PASS="CHANGE_ME"
 
 # ---- Admin account on the car ------------------------------------------
-# The account made in the Jetson's first-boot wizard. remote-setup.sh logs
-# in as this user and runs setup.sh with sudo.
-CAR_ADMIN="f1-unlv"
+CAR_ADMIN="f1"
 
 # ---- Car stack ---------------------------------------------------------
-# The f1tenth_system repo and branch remote-setup.sh clones, builds, and
-# packs. Only committed work is used. For a checkout on this laptop, use
-# STACK_REPO="file:///path/to/f1tenth_system".
+# The f1tenth_system repo to install. Only committed work is used.
+# For a checkout on this laptop, use "file:///path/to/f1tenth_system".
 STACK_REPO="https://github.com/iskarian/f1tenth_system"
 STACK_BRANCH="jazzy-devel-unlv-pixi"
 
 # ---- Team accounts -----------------------------------------------------
 # One line per team account: "car:username:ROS_DOMAIN_ID" (ID 0 to 100).
+# Example:
+#
+#   TEAMS=(
+#       "vader:quantum_drift:1"
+#       "vader:leeroy_jenkins:2"
+#   )
+#
 # "car" is the car's hostname, as given to remote-setup.sh:
 #   ./remote-setup.sh vader [--addr ADDRESS]
-# Without --addr, remote-setup.sh tries vader.local, then the USB-C address
-# 192.168.55.1.
-# Usernames and domain IDs must be unique across all cars.
-# Each car is made to match its lines: accounts missing from the list are
-# removed, after a warning and a confirmation.
-# New accounts get DEFAULT_TEAM_PASS and must change it at their first login.
-# Re-running setup leaves existing accounts' passwords alone.
+# Without --addr, remote-setup.sh tries vader.local, then the USB-C link
+# address (192.168.55.1).
+#
+# Usernames and domain IDs must be unique across all cars. When setup is
+# run, accounts missing from this list are removed, and new accounts are
+# created (initial password is DEFAULT_TEAM_PASS, which must be changed on
+# first login). Existing accounts' passwords are not touched.
+
 DEFAULT_TEAM_PASS="CHANGE_ME"
-TEAMS=(
-    "vader:team1:1"
-    "vader:team2:2"
-)
+TEAMS=()

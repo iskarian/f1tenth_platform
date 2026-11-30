@@ -6,18 +6,13 @@
 #
 # Builds and packs the car stack here, copies it and this repo to the car,
 # and runs setup.sh there. Settings come from ./config (copy it from
-# config.example first). Safe to re-run: that is also how a changed config
-# reaches the car.
-#
-# Please keep this script idempotent.
+# config.example first). Safe to re-run.
 #
 
 set -euo pipefail
 
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 PIXI_INSTALL_URL="https://pixi.prefix.dev/latest/installation/"
-# pixi-pack packs the stack here into a self-extracting script, which carries
-# its own pixi-unpack for the car.
 PIXI_PACK_VERSION="0.7.12"
 USB_ADDR="192.168.55.1"
 
@@ -63,9 +58,7 @@ source "$CONFIG"
 [ -z "${TEAMS[*]:-}" ] || [ -n "${DEFAULT_TEAM_PASS:-}" ] ||
     die "DEFAULT_TEAM_PASS is not set in config, but TEAMS has accounts."
 
-# TEAMS: "car:user:id". Usernames and domain IDs are unique across all cars.
-# Cars can share a network, and two teams with one ID would see each other's
-# topics.
+# Usernames and IDs are unique across cars, since cars can share a network.
 declare -A id_owner=() user_seen=()
 car_teams=0
 for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
@@ -90,23 +83,19 @@ done
     printf 'TEAMS has no accounts for %s. Check that it is spelled as in config.\n' "$CAR"
 
 # ---- Find the car -----------------------------------------------------------
-# Every ssh call names the car's host key by CAR, so reaching the same car by
-# hostname, .local, or USB-C checks one known_hosts entry.
-# IPv4 only, since .local can also give link-local IPv6 addresses ssh can't use.
+# Use only IPv4 and map all possible addresses for a car to one known_hosts entry
 SSH_OPTS=(-o AddressFamily=inet -o "HostKeyAlias=$CAR" -o ConnectTimeout=10)
 
-# Takes the first address with an SSH server.
+# If address wasn't given, check CAR.local first, then the USB-C address
 if [ -z "$ADDR" ]; then
     for ADDR in "$CAR.local" "$USB_ADDR"; do
         ssh-keyscan -4 -T 3 "$ADDR" >/dev/null 2>&1 && break
-    done || die "Can't reach $CAR. Check the USB-C cable or Wi-Fi, or pass --addr ADDRESS."
+    done || die "Cannot connect to $CAR. Check the connection, or pass --addr ADDRESS."
 fi
 say "Connecting to $CAR at $ADDR."
 
 # ---- SSH access ---------------------------------------------------------------
-# Everything after this runs as CAR_ADMIN over SSH with this laptop's key.
-# ssh-copy-id copies the key once, with CAR_ADMIN's password. setup.sh lets
-# CAR_ADMIN use sudo without a password, so only the first run asks again.
+# Set up/verify key-based SSH access for the admin account.
 TARGET="$CAR_ADMIN@$ADDR"
 
 car() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
@@ -121,9 +110,6 @@ fi
 UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_setup"
 mkdir -p "$UNPACK_CACHE"
 
-# Only committed work is packed. For a checkout on this laptop, set
-# STACK_REPO to file:///path/to/f1tenth_system. The checkout is reused, so its
-# .pixi/ build cache (many GB) makes a rebuild fast.
 STACK_SRC="$UNPACK_CACHE/f1tenth_system"
 git init --quiet "$STACK_SRC"
 git -C "$STACK_SRC" fetch --quiet --depth 1 "$STACK_REPO" "$STACK_BRANCH"
@@ -139,12 +125,9 @@ git -C "$STACK_SRC" submodule update --quiet --init --recursive --depth 1
 #     package.xml), and
 #  2. builds each source package alone, so packages that depend on each other
 #     don't build.
-# Check for both when pixi-pack is updated. Don't add --use-cache either way:
-# the cache goes by file name, so it packs stale copies of rebuilt packages.
+# Check for both when pixi-pack is updated.
 # Until then, publish the path dependencies into a local channel, and pack a
-# copy of f1tenth_system's pixi.toml that takes them from there, for the car's
-# platform only. The copy keeps the stack's pixi.lock, so the other packages
-# stay at its versions.
+# copy of f1tenth_system's pixi.toml that takes them from there.
 PACK_DIR="$UNPACK_CACHE/pack"
 rm -rf "$PACK_DIR" && mkdir -p "$PACK_DIR"
 say "Building and packing the stack."
@@ -164,7 +147,7 @@ REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$TARGET:$REMOTE_DIR/"
 
-# tmux keeps setup.sh running if SSH drops, but a fresh car may not have it yet.
+# use tmux (if available) to persist setup in case connection drops
 SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh &&
     { setup-controller; echo 'Setup complete. System-level configuration changes (including wifi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."

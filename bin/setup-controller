@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Automatically installed by f1tenth_setup
+# Pair a PS4 or PS5 controller over Bluetooth.
 
 set -u
 
@@ -18,7 +19,7 @@ die() {              # die <error message>
     exit 1
 }
 
-# Only humans use this directly
+# Pairing needs someone at the controller, so it only runs in a terminal.
 [[ ! -t 0 ]] && die "Run setup-controller from an interactive terminal."
 
 bluetoothctl power on || die "Bluetooth didn't start. Reboot the car and try again."
@@ -40,10 +41,8 @@ printf 'Scanning for the controller (Ctrl-C to stop).\n'
 while :; do
     mac=
     until [[ -n $mac ]]; do
-        # Force PCRE into byte mode with LC_ALL=C. Under a UTF-8 locale -P validates its input, so a
-        # controller advertising a name with invalid bytes would make grep skip that line instead of
-        # matching it. -a covers the related "binary file" bail-out. -m1 exits at the first hit =>
-        # bluetoothctl takes SIGPIPE => the D-Bus disconnect stops discovery.
+        # LC_ALL=C so a name with invalid UTF-8 matches. -m1 exits at the first
+        # hit => bluetoothctl takes SIGPIPE => D-Bus disconnect stops discovery.
         mac=$(bluetoothctl --timeout "$SCAN_SECS" scan on |
               LC_ALL=C grep -Paoi -m1 "$RE")
     done
