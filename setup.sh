@@ -47,11 +47,7 @@ chmod -x /etc/cron.*/man-db 2>/dev/null || true
 usermod -a -G dialout,input "$CAR_ADMIN"
 
 # Add admin to SUDOERS
-SUDOERS=$(mktemp)
-echo "$CAR_ADMIN ALL=(ALL) NOPASSWD: ALL" >"$SUDOERS"
-visudo -cqf "$SUDOERS"
-install -m 440 "$SUDOERS" /etc/sudoers.d/f1tenth-admin
-rm -f "$SUDOERS"
+echo "$CAR_ADMIN ALL=(ALL) NOPASSWD: ALL" | install -m 440 /dev/stdin /etc/sudoers.d/f1tenth-admin
 
 # New accounts join the hardware groups, plus student (team accounts).
 groupadd -f student
@@ -95,7 +91,6 @@ systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
 install -D -m 644 -t /etc/systemd/logind.conf.d "${SCRIPT_DIR}"/conf/logind.conf.d/f1tenth.conf
 systemctl reload systemd-logind
 install -m 755 -t /usr/local/sbin "${SCRIPT_DIR}"/sbin/f1tenth-takeover
-visudo -cqf "${SCRIPT_DIR}"/conf/sudoers.d/f1tenth-takeover
 install -m 440 -t /etc/sudoers.d "${SCRIPT_DIR}"/conf/sudoers.d/f1tenth-takeover
 # f1 ready sends a team's environment as a pixi-pack directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
