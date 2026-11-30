@@ -136,27 +136,13 @@ UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_setup"
 mkdir -p "$UNPACK_CACHE"
 
 # Only committed work is packed. For a checkout on this laptop, set
-# STACK_REPO to file:///path/to/f1tenth_system.
-# The checkout is kept in the cache and reused, along with its .pixi build
-# environments (many GB). A fresh clone in /tmp each run filled the disk.
+# STACK_REPO to file:///path/to/f1tenth_system. The checkout is reused, so its
+# .pixi/ build cache (many GB) makes a rebuild fast.
 STACK_SRC="$UNPACK_CACHE/f1tenth_system"
-exec 9>"$UNPACK_CACHE/stack.lock"
-flock -n 9 || die "Another remote-setup.sh is building the stack. Wait for it to finish."
-if [ -d "$STACK_SRC/.git" ] &&
-   [ "$(git -C "$STACK_SRC" remote get-url origin)" = "$STACK_REPO" ]; then
-    say "Updating $STACK_SRC from $STACK_REPO ($STACK_BRANCH)"
-    git -C "$STACK_SRC" fetch --quiet --depth 1 origin "$STACK_BRANCH"
-    git -C "$STACK_SRC" checkout --quiet --force FETCH_HEAD
-    git -C "$STACK_SRC" submodule update --quiet --init --recursive --force --depth 1
-    # Remove anything left from the last run, but keep the .pixi/ build cache.
-    git -C "$STACK_SRC" clean -ffdxq -e /.pixi/
-    git -C "$STACK_SRC" submodule foreach --quiet --recursive git clean -ffdxq
-else
-    rm -rf "$STACK_SRC"
-    say "Cloning $STACK_REPO ($STACK_BRANCH)"
-    git clone --quiet --depth 1 --recurse-submodules --shallow-submodules \
-        --branch "$STACK_BRANCH" "$STACK_REPO" "$STACK_SRC"
-fi
+git init --quiet "$STACK_SRC"
+git -C "$STACK_SRC" fetch --quiet --depth 1 "$STACK_REPO" "$STACK_BRANCH"
+git -C "$STACK_SRC" reset --quiet --hard FETCH_HEAD
+git -C "$STACK_SRC" submodule update --quiet --init --recursive --depth 1
 
 # ---- WORKAROUND: pixi-pack can't pack the stack's path dependencies yet ----
 # Once it can, replace this whole block with:
