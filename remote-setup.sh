@@ -95,12 +95,13 @@ done
 # ---- Find the car -----------------------------------------------------------
 # Every ssh call names the car's host key by CAR, so reaching the same car by
 # hostname, .local, or USB-C checks one known_hosts entry.
-SSH_OPTS=(-o "HostKeyAlias=$CAR" -o ConnectTimeout=10)
+# IPv4 only, since .local can also give link-local IPv6 addresses ssh can't use.
+SSH_OPTS=(-o AddressFamily=inet -o "HostKeyAlias=$CAR" -o ConnectTimeout=10)
 
 # Takes the first address with an SSH server.
 if [ -z "$ADDR" ]; then
     for ADDR in "$CAR.local" "$USB_ADDR"; do
-        ssh-keyscan -T 3 "$ADDR" >/dev/null 2>&1 && break
+        ssh-keyscan -4 -T 3 "$ADDR" >/dev/null 2>&1 && break
     done || die "Can't reach $CAR. Check the USB-C cable or Wi-Fi, or pass --addr ADDRESS."
 fi
 say "Connecting to $CAR at $ADDR."
