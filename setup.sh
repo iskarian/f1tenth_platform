@@ -92,7 +92,7 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 # New ones get TEAM_PASS, expired so it must be changed at first login. Each
 # gets ~/.ros_env (ROS_DOMAIN_ID), which login shells source via profile.d.
 CAR=$(hostname)
-install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/f1tenth-ros-env.sh
+install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
 if ! declare -p TEAMS >/dev/null 2>&1; then
     printf "TEAMS is not set in config; team accounts were left as they are.\n"
 else
