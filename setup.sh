@@ -91,12 +91,13 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 
 # ---- Team accounts -----------------------------------------------------
 # The accounts in student match the TEAMS lines for this car (its hostname).
-# New ones get TEAM_PASS, expired so it must be changed at first login. Each
+# New ones get DEFAULT_TEAM_PASS, expired so it must be changed at first login. Each
 # gets ~/.ros_env (ROS_DOMAIN_ID), which login shells source via profile.d.
 CAR=$(hostname)
 install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
 declare -A team_ids=()
-for entry in "${TEAMS[@]?TEAMS is not set in config}"; do
+for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
+    [ -n "$entry" ] || continue
     IFS=: read -r t_car t_user t_id <<<"$entry"
     if [ "$t_car" = "$CAR" ]; then team_ids[$t_user]=$t_id; fi
 done
@@ -104,7 +105,7 @@ done
 for t_user in "${!team_ids[@]}"; do
     if ! id "$t_user" >/dev/null 2>&1; then
         adduser --disabled-password --comment "" "$t_user"
-        printf '%s:%s\n' "$t_user" "${TEAM_PASS:?TEAM_PASS is not set in config}" | chpasswd
+        printf '%s:%s\n' "$t_user" "${DEFAULT_TEAM_PASS:?DEFAULT_TEAM_PASS is not set in config}" | chpasswd
         passwd --expire "$t_user"
     fi
     usermod -a -G student "$t_user"

@@ -31,9 +31,9 @@ STACK_BRANCH="jazzy-devel-unlv-pixi"
 # Usernames and domain IDs must be unique across all cars.
 # Each car is made to match its lines: accounts missing from the list are
 # removed, after a warning and a confirmation.
-# New accounts get TEAM_PASS and must change it at their first login.
+# New accounts get DEFAULT_TEAM_PASS and must change it at their first login.
 # Re-running setup leaves existing accounts' passwords alone.
-TEAM_PASS="CHANGE_ME"
+DEFAULT_TEAM_PASS="CHANGE_ME"
 TEAMS=(
     "vader:team1:1"
     "vader:team2:2"

@@ -47,15 +47,10 @@ done
 [ -n "$CAR" ] || usage
 
 # ---- Tools on this laptop -------------------------------------------------
-if ! command -v pixi >/dev/null; then
-    printf '!! pixi is not installed on this computer.\n' >&2
-    printf '   remote-setup.sh needs it to build the car stack. Install it from:\n' >&2
-    printf '     %s\n' "$PIXI_INSTALL_URL" >&2
-    printf '   then open a new terminal and run this script again.\n' >&2
-    exit 1
-fi
-for tool in git ssh ssh-copy-id curl; do
-    command -v "$tool" >/dev/null || die "$tool is not installed on this computer."
+command -v pixi >/dev/null ||
+    die "pixi not found, but is needed to build the car stack. Install it from $PIXI_INSTALL_URL"
+for tool in git ssh curl; do
+    command -v "$tool" >/dev/null || die "$tool not found."
 done
 
 # ---- Config ---------------------------------------------------------------
@@ -66,13 +61,18 @@ CONFIG="$SCRIPT_DIR/config"
 source "$CONFIG"
 
 [ -n "${CAR_ADMIN:-}" ] || die "CAR_ADMIN is not set in config."
+[ -n "${STACK_REPO:-}" ] && [ -n "${STACK_BRANCH:-}" ] ||
+    die "Set STACK_REPO and STACK_BRANCH in config."
+[ -z "${TEAMS[*]:-}" ] || [ -n "${DEFAULT_TEAM_PASS:-}" ] ||
+    die "DEFAULT_TEAM_PASS is not set in config, but TEAMS has accounts."
 
 # TEAMS: "car:user:id". Usernames and domain IDs are unique across all cars.
 # Cars can share a network, and two teams with one ID would see each other's
 # topics.
 declare -A id_owner=() user_seen=()
 car_teams=0
-for entry in "${TEAMS[@]}"; do
+for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
+    [ -n "$entry" ] || continue
     IFS=: read -r t_car t_user t_id t_extra <<<"$entry"
     [ -n "$t_car" ] && [ -n "$t_user" ] && [ -n "$t_id" ] && [ -z "$t_extra" ] ||
         die "TEAMS entry '$entry' is not car:username:ROS_DOMAIN_ID."
@@ -91,7 +91,6 @@ for entry in "${TEAMS[@]}"; do
 done
 [ "$car_teams" -gt 0 ] ||
     say "Note: TEAMS has no accounts for $CAR. Is '$CAR' spelled as in config?"
-[ "$car_teams" -eq 0 ] || [ -n "${TEAM_PASS:-}" ] || die "TEAM_PASS is not set in config."
 
 # ---- Find the car -----------------------------------------------------------
 # Every ssh call names the car's host key by CAR, so reaching the same car by
@@ -140,8 +139,6 @@ mkdir -p "$UNPACK_CACHE"
 # STACK_REPO to file:///path/to/f1tenth_system.
 # The checkout is kept in the cache and reused, along with its .pixi build
 # environments (many GB). A fresh clone in /tmp each run filled the disk.
-[ -n "${STACK_REPO:-}" ] && [ -n "${STACK_BRANCH:-}" ] ||
-    die "Set STACK_REPO and STACK_BRANCH in config."
 STACK_SRC="$UNPACK_CACHE/f1tenth_system"
 exec 9>"$UNPACK_CACHE/stack.lock"
 flock -n 9 || die "Another remote-setup.sh is building the stack. Wait for it to finish."
