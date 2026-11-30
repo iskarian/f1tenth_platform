@@ -8,14 +8,17 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
+    echo "usage: sudo $0 [--car CAR] [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
+    echo "  --car:   this car's name in config's TEAMS; its team accounts are created" >&2
     echo "  --stack: install the car stack from PACK_DIR/packed.tar (setup-remote.sh passes this)" >&2
     exit 1
 }
 
 STACK_PACK=""
+CAR=""
 while [ $# -gt 0 ]; do
     case "$1" in
+        --car)   [ $# -ge 2 ] || usage; CAR=$2; shift 2 ;;
         --stack) [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
@@ -86,6 +89,58 @@ fi
 # team accounts. This replaces the stock file, which listed each setting twice.
 groupadd -f student
 install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
+
+# ---- Team accounts -----------------------------------------------------
+# The car's accounts in student match its TEAMS lines in config. New ones get
+# TEAM_PASS, expired so it must be changed at first login. Each account's
+# ROS_DOMAIN_ID goes in DOMAIN_IDS (user:id lines), which profile.d reads.
+DOMAIN_IDS=/etc/f1tenth-unlv/domain-ids
+install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/f1tenth-ros-domain.sh
+if [ -z "$CAR" ]; then
+    printf "No --car given; team accounts were left as they are.\n"
+elif ! declare -p TEAMS >/dev/null 2>&1; then
+    printf "TEAMS is not set in config; team accounts were left as they are.\n"
+else
+    declare -A team_ids=()
+    for entry in "${TEAMS[@]}"; do
+        IFS=: read -r t_car t_user t_id <<<"$entry"
+        if [ "$t_car" = "$CAR" ]; then team_ids[$t_user]=$t_id; fi
+    done
+
+    for t_user in "${!team_ids[@]}"; do
+        if ! id "$t_user" >/dev/null 2>&1; then
+            [ -n "${TEAM_PASS:-}" ] || { echo "!! TEAM_PASS is not set in config" >&2; exit 1; }
+            adduser --disabled-password --comment "" "$t_user"
+            printf '%s:%s\n' "$t_user" "$TEAM_PASS" | chpasswd
+            passwd --expire "$t_user"
+        fi
+        usermod -a -G student "$t_user"
+    done
+
+    install -d -m 755 "$(dirname "$DOMAIN_IDS")"
+    for t_user in "${!team_ids[@]}"; do
+        printf '%s:%s\n' "$t_user" "${team_ids[$t_user]}"
+    done | sort >"$DOMAIN_IDS"
+    chmod 644 "$DOMAIN_IDS"
+
+    # Accounts in student that TEAMS doesn't list for this car
+    extra=()
+    IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
+    for m in "${members[@]}"; do
+        if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then extra+=("$m"); fi
+    done
+    if [ ${#extra[@]} -gt 0 ]; then
+        printf '\nThese team accounts are not in TEAMS for %s:\n  %s\n' "$CAR" "${extra[*]}"
+        printf 'Removing them deletes their home directories and everything in them.\n'
+        if prompt 'Remove them? [y/N]' n; then
+            for m in "${extra[@]}"; do
+                deluser --remove-home "$m"
+            done
+        else
+            printf "Kept them.\n"
+        fi
+    fi
+fi
 
 # Ethernet port setup for Hokuyo LIDAR
 install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml

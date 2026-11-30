@@ -92,6 +92,7 @@ for entry in "${TEAMS[@]}"; do
 done
 [ "$car_teams" -gt 0 ] ||
     say "Note: TEAMS has no accounts for $CAR. Is '$CAR' spelled as in config?"
+[ "$car_teams" -eq 0 ] || [ -n "${TEAM_PASS:-}" ] || die "TEAM_PASS is not set in config."
 
 # ---- Find the car -----------------------------------------------------------
 # Every ssh call names the car's host key by CAR, so reaching the same car by
@@ -213,7 +214,7 @@ rsync -a -e "ssh ${SSH_OPTS[*]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-u
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
-SETUP_CMD="$REMOTE_DIR/setup.sh --stack $REMOTE_DIR/stack && rm -rf $REMOTE_DIR"
+SETUP_CMD="$REMOTE_DIR/setup.sh --car $(printf '%q' "$CAR") --stack $REMOTE_DIR/stack && rm -rf $REMOTE_DIR"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     say "It runs in tmux. If the connection drops, run: ssh $TARGET, then tmux attach -t f1setup"
