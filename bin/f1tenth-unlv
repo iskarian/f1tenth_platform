@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# Start the F1TENTH car stack. Extra arguments go to ros2 launch, e.g.
+#   f1tenth-unlv
+#
+set -eo pipefail
+
+STACK_HOME=/opt/f1tenth-unlv
+
+if [ ! -f "$STACK_HOME/activate.sh" ]; then
+    echo "f1tenth-unlv: the car stack isn't installed ($STACK_HOME/activate.sh is missing)." >&2
+    echo "Ask a TA to run setup-remote.sh for this car." >&2
+    exit 1
+fi
+
+# shellcheck source=/dev/null
+source "$STACK_HOME/activate.sh"
+exec ros2 launch f1tenth_stack bringup_launch.py "$@"

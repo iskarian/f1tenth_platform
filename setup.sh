@@ -7,9 +7,22 @@
 
 set -euo pipefail
 
-if [ "$(id -u)" -ne 0 ]; then
-    echo "usage: sudo $0" >&2
+usage() {
+    echo "usage: sudo $0 [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
+    echo "  --stack: install the car stack from PACK_DIR/packed.tar (setup-remote.sh passes this)" >&2
     exit 1
+}
+
+STACK_PACK=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --stack) [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
+        *)       usage ;;
+    esac
+done
+
+if [ "$(id -u)" -ne 0 ]; then
+    usage
 fi
 
 # Some ways of starting this script (systemd-run, a bare service) leave HOME
@@ -49,12 +62,24 @@ purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that ar
 # Directory this file is in
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 
+# Settings from config (setup-remote.sh copies it here). Without it, the
+# steps that need it are skipped.
+CONFIG="${SCRIPT_DIR}/config"
+if [ -f "$CONFIG" ]; then
+    # shellcheck source=config.example
+    source "$CONFIG"
+else
+    printf "No config file next to setup.sh; Wi-Fi will not be configured.\n"
+fi
+# setup-remote.sh runs this as root, so SUDO_USER is unset; config names the admin.
+ADMIN_USER="${CAR_ADMIN:-${SUDO_USER:-}}"
+
 # Prevent unnecessary cron tasks from causing lag spikes
 chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
 # Add admin user to input group for joystick access
-if [ -n "${SUDO_USER:-}" ]; then
-    usermod -a -G dialout,input,users "$SUDO_USER"
+if [ -n "$ADMIN_USER" ]; then
+    usermod -a -G dialout,input,users "$ADMIN_USER"
 fi
 
 # Ethernet port setup for Hokuyo LIDAR
@@ -126,7 +151,24 @@ else
 fi
 trap - INT
 
-# TODO: Install stack
+# ---- Car stack ---------------------------------------------------------
+# The stack is packed on the TA's laptop (setup-remote.sh). Unpack it into
+# STACK_HOME; f1tenth-unlv sources its activate.sh and starts the stack.
+# activate.sh holds absolute paths, so unpack in place, not elsewhere and move.
+STACK_HOME=/opt/f1tenth-unlv
+install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
+if [ -n "$STACK_PACK" ]; then
+    [ -f "$STACK_PACK/packed.tar" ] && [ -x "$STACK_PACK/pixi-unpack" ] || {
+        echo "!! $STACK_PACK needs packed.tar and pixi-unpack (setup-remote.sh copies both)" >&2
+        exit 1
+    }
+    rm -rf "$STACK_HOME"
+    install -d -m 755 "$STACK_HOME"
+    "$STACK_PACK/pixi-unpack" --output-directory "$STACK_HOME" --shell bash "$STACK_PACK/packed.tar"
+else
+    printf "No --stack given; the car stack was not installed or updated.\n"
+    printf "To install it, run setup-remote.sh from the TA laptop.\n\n"
+fi
 
 
 printf "Setup complete. Please reboot the system (sudo reboot) to apply changes.\n"
