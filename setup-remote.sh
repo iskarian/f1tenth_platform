@@ -2,7 +2,7 @@
 #
 # ######## Remote setup, run on the TA's laptop ########
 #
-#   ./setup-remote.sh CAR [--ip ADDRESS]
+#   ./setup-remote.sh CAR [--ip ADDRESS] [--offline]
 #
 # Builds and packs the car stack here, copies it and this repo to the car,
 # and runs setup.sh there. Settings come from ./config (copy it from
@@ -22,17 +22,20 @@ die() { printf '!! %s\n' "$*" >&2; exit 1; }
 say() { printf '==> %s\n' "$*"; }
 
 usage() {
-    printf 'usage: %s CAR [--ip ADDRESS]\n' "$0" >&2
+    printf 'usage: %s CAR [--ip ADDRESS] [--offline]\n' "$0" >&2
     printf '  CAR is the car hostname, as used in config (TEAMS).\n' >&2
     printf '  Without --ip, tries CAR, then CAR.local, then %s (USB-C).\n' "$USB_ADDR" >&2
+    printf '  --offline skips apt and pixi on the car; without it, it is used when\n' >&2
+    printf '  the car has no internet access.\n' >&2
     exit 2
 }
 
 # ---- Arguments ----------------------------------------------------------
-CAR="" ADDR=""
+CAR="" ADDR="" OFFLINE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --ip)      [ $# -ge 2 ] || usage; ADDR=$2; shift 2 ;;
+        --offline) OFFLINE=1; shift ;;
         -h|--help) usage ;;
         -*)        usage ;;
         *)         [ -z "$CAR" ] || usage; CAR=$1; shift ;;
@@ -207,7 +210,16 @@ rsync -a -e "ssh ${SSH_OPTS[*]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-u
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
-SETUP_CMD="$REMOTE_DIR/setup.sh --stack $REMOTE_DIR/stack && rm -rf $REMOTE_DIR"
+# setup.sh needs the internet for apt and the pixi installer. If the car
+# can't reach the Ubuntu mirror (DNS and HTTP), it runs with --offline.
+if [ "$OFFLINE" -eq 0 ] &&
+   ! car 'timeout 5 bash -c ": </dev/tcp/ports.ubuntu.com/80"' 2>/dev/null; then
+    say "$CAR has no internet access, so setup.sh skips apt and pixi (--offline)."
+    OFFLINE=1
+fi
+SETUP_ARGS="--stack $REMOTE_DIR/stack"
+[ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
+SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     say "It runs in tmux. If the connection drops, run: ssh $TARGET, then tmux attach -t f1setup"

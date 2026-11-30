@@ -8,14 +8,17 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
+    echo "usage: sudo $0 [--offline] [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
+    echo "  --offline: skip the steps that need the internet (apt updates and installs, pixi)" >&2
     echo "  --stack: install the car stack from PACK_DIR/packed.tar (setup-remote.sh passes this)" >&2
     exit 1
 }
 
 STACK_PACK=""
+OFFLINE=0
 while [ $# -gt 0 ]; do
     case "$1" in
+        --offline) OFFLINE=1; shift ;;
         --stack) [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
@@ -182,13 +185,19 @@ systemctl mask --now dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.se
 systemctl reset-failed dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service 2>/dev/null || true
 
 # Package updates
-apt-get update
-apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
-# Remove graphical environment
+if [ "$OFFLINE" -eq 0 ]; then
+    apt-get update
+    apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
+else
+    printf "Offline: skipping apt update and package installs.\n"
+fi
+# Remove graphical environment (needs no internet)
 purge_installed ubuntu-desktop gdm3 snapd \
                 'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
 # Upgrade to latest minor release
-apt-get dist-upgrade --show-progress -y
+if [ "$OFFLINE" -eq 0 ]; then
+    apt-get dist-upgrade --show-progress -y
+fi
 apt-get clean
 
 # ---- pixi -------------------------------------------------------------
@@ -205,11 +214,15 @@ setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
 
 export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
 
-curl -fsSL https://pixi.sh/install.sh |
-    env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 PIXI_NO_TELEMETRY=1 bash
-# The release tarball's owner (uid 1001) survives extraction. Team accounts
-# get uids from 1001 up, so one of them would own the shared pixi binary.
-chown root:root /usr/local/bin/pixi
+if [ "$OFFLINE" -eq 0 ]; then
+    curl -fsSL https://pixi.sh/install.sh |
+        env PIXI_BIN_DIR=/usr/local/bin PIXI_NO_PATH_UPDATE=1 PIXI_NO_TELEMETRY=1 bash
+    # The release tarball's owner (uid 1001) survives extraction. Team accounts
+    # get uids from 1001 up, so one of them would own the shared pixi binary.
+    chown root:root /usr/local/bin/pixi
+else
+    printf "Offline: skipping the pixi install.\n"
+fi
 
 # Per-user settings. Login shells only -- systemd units and cron need
 # PIXI_CACHE_DIR set in the unit, and `sudo` drops it (sudoers env_keep).
