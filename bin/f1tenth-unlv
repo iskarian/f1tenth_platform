@@ -19,8 +19,9 @@ if [ ! -f "$STACK_HOME/activate.sh" ]; then
 fi
 
 # Read per-user ROS environment, since this isn't a login shell
-if [ -f "$HOME/.ros_env" ]; then
-    source "$HOME/.ros_env"
+ros_env=/etc/f1tenth/ros-env/$(id -un)
+if [ -f "$ros_env" ]; then
+    source "$ros_env"
 fi
 
 source "$STACK_HOME/activate.sh"

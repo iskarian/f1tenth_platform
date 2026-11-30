@@ -58,9 +58,13 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 
 # ---- Team accounts -----------------------------------------------------
 # student holds this car's TEAMS accounts. New ones get an expired
-# DEFAULT_TEAM_PASS, and each gets ~/.ros_env with its ROS_DOMAIN_ID.
+# DEFAULT_TEAM_PASS. Each gets /etc/f1tenth/ros-env/USER with its ROS_DOMAIN_ID,
+# owned by root so the team can't change it.
 CAR=$(hostname)
 install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
+ROS_ENV_DIR=/etc/f1tenth/ros-env
+rm -rf "$ROS_ENV_DIR"
+install -d -m 755 "$ROS_ENV_DIR"
 declare -A team_ids=()
 for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     [ -n "$entry" ] || continue
@@ -75,10 +79,8 @@ for t_user in "${!team_ids[@]}"; do
         passwd --expire "$t_user"
     fi
     usermod -a -G student "$t_user"
-    home=$(getent passwd "$t_user" | cut -d: -f6)
-    # Write it as the user, so a symlinked ~/.ros_env only reaches their own files.
-    runuser -u "$t_user" -- sh -c 'umask 022; printf "export ROS_DOMAIN_ID=%s\n" "$2" >"$1/.ros_env"' \
-        _ "$home" "${team_ids[$t_user]}"
+    printf 'export ROS_DOMAIN_ID=%s\n' "${team_ids[$t_user]}" |
+        install -m 644 /dev/stdin "$ROS_ENV_DIR/$t_user"
 done
 
 # Remove unused student accounts (deletes home directories)
