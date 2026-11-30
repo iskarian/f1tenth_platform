@@ -93,8 +93,6 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 # gets ~/.ros_env (ROS_DOMAIN_ID), which login shells source via profile.d.
 CAR=$(hostname)
 install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
-# Also sources ros-env.sh, for non-login shells and commands run over ssh.
-install -m 644 "${SCRIPT_DIR}"/conf/bash/bash.bashrc /etc/bash.bashrc
 declare -A team_ids=()
 for entry in "${TEAMS[@]?TEAMS is not set in config}"; do
     IFS=: read -r t_car t_user t_id <<<"$entry"
