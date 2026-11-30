@@ -112,8 +112,6 @@ TARGET="$CAR_ADMIN@$ADDR"
 car() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
 car -o BatchMode=yes true 2>/dev/null || ssh-copy-id "${SSH_OPTS[@]}" "$TARGET"
 
-i
-
 remote_host=$(car hostname)
 if [ "$remote_host" != "$CAR" ]; then
     die "$ADDR says its hostname is \"$remote_host\", not \"$CAR\"."
