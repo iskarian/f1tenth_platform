@@ -8,10 +8,10 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--offline] [--stack FILE] [--pixi FILE]   (remote-setup.sh runs this for you)" >&2
+    echo "usage: $0 [--offline] --stack FILE --pixi FILE   (remote-setup.sh runs this on the car)" >&2
     echo "  --offline: skip the steps that need the internet (apt updates and installs)" >&2
-    echo "  --pixi:    install FILE as /usr/local/bin/pixi (remote-setup.sh passes this)" >&2
-    echo "  --stack:   install the car stack from FILE, a pixi-pack executable (remote-setup.sh passes this)" >&2
+    echo "  --pixi:    install FILE as /usr/local/bin/pixi" >&2
+    echo "  --stack:   install the car stack from FILE, a pixi-pack executable" >&2
     exit 1
 }
 
@@ -27,9 +27,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-if [ "$(id -u)" -ne 0 ]; then
-    usage
-fi
+[ -n "$STACK_PACK" ] && [ -n "$PIXI_FILE" ] && [ "$(id -u)" -eq 0 ] || usage
 
 # Any unhandled failure ends the script with an explanation 
 on_err() {                       # $1 = line number of the failing command
@@ -39,8 +37,7 @@ on_err() {                       # $1 = line number of the failing command
     printf '\n' >&2
     printf '!! setup failed (exit %d) at line %s\n' "$rc" "$line" >&2
     printf '   command: %s\n\n' "$BASH_COMMAND" >&2
-    printf 'Fix the cause above, then run:\n' >&2
-    printf '    sudo %s\n' "$0" >&2
+    printf 'Fix the cause above, then run remote-setup.sh again.\n' >&2
     exit "$rc"
 }
 trap 'on_err "$LINENO"' ERR
@@ -64,25 +61,15 @@ purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that ar
 # Directory this file is in
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 
-# Settings from config (remote-setup.sh copies it here). Without it, the
-# steps that need it are skipped.
-CONFIG="${SCRIPT_DIR}/config"
-if [ -f "$CONFIG" ]; then
-    # shellcheck source=config.example
-    source "$CONFIG"
-else
-    printf "No config file next to setup.sh; Wi-Fi will not be configured.\n"
-fi
-# remote-setup.sh runs this as root, so SUDO_USER is unset; config names the admin.
-ADMIN_USER="${CAR_ADMIN:-${SUDO_USER:-}}"
+# Settings from config, which remote-setup.sh copies here.
+# shellcheck source=config.example
+source "${SCRIPT_DIR}/config"
 
 # Prevent unnecessary cron tasks from causing lag spikes
 chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
 # Add admin user to input group for joystick access
-if [ -n "$ADMIN_USER" ]; then
-    usermod -a -G dialout,input,users "$ADMIN_USER"
-fi
+usermod -a -G dialout,input,users "$CAR_ADMIN"
 
 # New accounts (adduser) join the same groups, plus student, which marks the
 # team accounts. This replaces the stock file, which listed each setting twice.
@@ -140,13 +127,10 @@ install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml
 install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
 # Disable wifi power saving
 install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
-# Install scripts. wifi-connect gets the Wi-Fi template spliced in as a heredoc.
-install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/setup-controller
-WIFI_TEMPLATE="${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml
-wifi_connect=$(<"${SCRIPT_DIR}"/bin/wifi-connect)
-wifi_connect=${wifi_connect//'@WIFI_TEMPLATE@'/$(<"$WIFI_TEMPLATE")}
-printf '%s\n' "$wifi_connect" >/usr/local/bin/wifi-connect
-chmod 744 /usr/local/bin/wifi-connect
+# Install scripts, and the Wi-Fi template that wifi-connect fills in
+install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/setup-controller "${SCRIPT_DIR}"/bin/wifi-connect
+WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
+install -D -m 644 "${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml "$WIFI_TEMPLATE"
 
 # ---- Wi-Fi -------------------------------------------------------------
 # networkd, through netplan, manages all networking; NetworkManager is masked.
@@ -157,22 +141,17 @@ chmod 744 /usr/local/bin/wifi-connect
 # (90-NM-*.yaml) are removed.
 # Takes effect at the next reboot; nothing is applied live, so an SSH session
 # over Wi-Fi isn't cut off mid-setup.
-systemctl disable NetworkManager.service NetworkManager-wait-online.service 2>/dev/null || true
 systemctl mask NetworkManager.service NetworkManager-wait-online.service
 rm -f /etc/netplan/90-NM-*.yaml
 
 # wifi-connect (the temporary change) fills in the same template.
 if [ -n "${WIFI_SSID:-}" ]; then
     install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/01-netcfg.yaml
-    tmpl=$(<"$WIFI_TEMPLATE")
-    tmpl=${tmpl//'$WIFI_SSID'/$WIFI_SSID}
-    tmpl=${tmpl//'$WIFI_PASS'/${WIFI_PASS:-}}
-    (umask 077; printf '%s\n' "$tmpl" >/etc/netplan/10-wifi.yaml)
-    chmod 600 /etc/netplan/10-wifi.yaml
+    # shellcheck disable=SC2016 # envsubst gets the variable names
+    WIFI_SSID=$WIFI_SSID WIFI_PASS=${WIFI_PASS:-} envsubst '$WIFI_SSID $WIFI_PASS' <"$WIFI_TEMPLATE" |
+        install -m 600 /dev/stdin /etc/netplan/10-wifi.yaml
     netplan generate
     printf "Wi-Fi set to %s. It takes effect after a reboot.\n" "$WIFI_SSID"
-else
-    printf "WIFI_SSID is not set; the Wi-Fi configuration was left as it is.\n"
 fi
 
 # Set tty login as default (we're removing desktop environment)
@@ -182,20 +161,14 @@ systemctl set-default multi-user.target
 # mode runs /usr/sbin/dhcpd itself), but their own services are unconfigured
 # and fail when apt starts them. Mask them so they never start.
 systemctl mask --now dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service
-systemctl reset-failed dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service 2>/dev/null || true
 
-# Package updates
-if [ "$OFFLINE" -eq 0 ]; then
-    apt-get update
-    apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
-else
-    printf "Offline: skipping apt update and package installs.\n"
-fi
 # Remove graphical environment (needs no internet)
 purge_installed ubuntu-desktop gdm3 snapd \
                 'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
-# Upgrade to latest minor release
+# Package installs, and an upgrade to the latest minor release
 if [ "$OFFLINE" -eq 0 ]; then
+    apt-get update
+    apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
     apt-get dist-upgrade --show-progress -y
 fi
 apt-get clean
@@ -215,19 +188,11 @@ export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
 
 # remote-setup.sh brings pixi from the TA laptop (same version), so this
 # works offline. Owned by root: team accounts must not own the shared binary.
-if [ -n "$PIXI_FILE" ]; then
-    install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
-else
-    printf "No --pixi given; pixi was not installed or updated.\n"
-fi
+install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
 
 # Per-user settings. Login shells only -- systemd units and cron need
 # PIXI_CACHE_DIR set in the unit, and `sudo` drops it (sudoers env_keep).
-cat >/etc/profile.d/pixi.sh <<'EOF'
-# Shared pixi package cache; environments stay per-user in ~/.pixi
-export PIXI_CACHE_DIR=/var/cache/pixi
-export PATH="$HOME/.pixi/bin:$PATH"
-EOF
+install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/pixi.sh
 
 # Ctrl-C here ends only the controller step, not the whole setup. With the
 # trap set, bash goes on after setup-controller is interrupted, and a
@@ -248,24 +213,18 @@ trap - INT
 # activate.sh holds absolute paths, so unpack in place, not elsewhere and move.
 STACK_HOME=/opt/f1tenth-unlv
 install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
-if [ -n "$STACK_PACK" ]; then
-    # Keep the old stack until the new one unpacks, and put it back if not.
+# Keep the old stack until the new one unpacks, and put it back if not.
+rm -rf "$STACK_HOME.old"
+[ ! -e "$STACK_HOME" ] || mv "$STACK_HOME" "$STACK_HOME.old"
+install -d -m 755 "$STACK_HOME"
+if bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash; then
     rm -rf "$STACK_HOME.old"
-    [ ! -e "$STACK_HOME" ] || mv "$STACK_HOME" "$STACK_HOME.old"
-    install -d -m 755 "$STACK_HOME"
-    if bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash; then
-        rm -rf "$STACK_HOME.old"
-    else
-        rm -rf "$STACK_HOME"
-        [ ! -e "$STACK_HOME.old" ] || mv "$STACK_HOME.old" "$STACK_HOME"
-        echo "!! The stack didn't unpack. The car keeps its previous stack." >&2
-        exit 1
-    fi
 else
-    printf "No --stack given; the car stack was not installed or updated.\n"
-    printf "To install it, run remote-setup.sh from the TA laptop.\n\n"
+    rm -rf "$STACK_HOME"
+    [ ! -e "$STACK_HOME.old" ] || mv "$STACK_HOME.old" "$STACK_HOME"
+    echo "!! The stack didn't unpack. The car keeps its previous stack." >&2
+    exit 1
 fi
-
 
 printf "Setup complete. Please reboot the system (sudo reboot) to apply changes.\n"
 

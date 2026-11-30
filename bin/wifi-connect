@@ -6,6 +6,7 @@ set -euo pipefail
 
 IFACE=wlP1p1s0
 RUN_FILE=/run/netplan/10-wifi.yaml
+WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
 LEASE_TIMEOUT=30     # seconds to wait for a DHCP lease
 
 usage() {
@@ -37,16 +38,10 @@ revert() {
     netplan apply
 }
 
-# conf/netplan/10-wifi.yaml, spliced in by setup.sh
-tmpl=$(cat <<'EOF'
-@WIFI_TEMPLATE@
-EOF
-)
-tmpl=${tmpl//'$WIFI_SSID'/$SSID}
-tmpl=${tmpl//'$WIFI_PASS'/$PASS}
-install -d -m 755 /run/netplan
-(umask 077; printf '%s\n' "$tmpl" >"$RUN_FILE")
-chmod 600 "$RUN_FILE"
+# setup.sh installs the template from conf/netplan/10-wifi.yaml.
+# shellcheck disable=SC2016 # envsubst gets the variable names
+WIFI_SSID=$SSID WIFI_PASS=$PASS envsubst '$WIFI_SSID $WIFI_PASS' <"$WIFI_TEMPLATE" |
+    install -D -m 600 /dev/stdin "$RUN_FILE"
 
 # If anything below fails or is interrupted, go back to the old network.
 trap 'echo; echo "Interrupted; going back to the configured network." >&2; revert; exit 1' INT TERM
