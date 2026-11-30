@@ -21,7 +21,7 @@ done
 [ -n "$STACK_PACK" ] || usage
 
 # Some failures print nothing, so name the failing command.
-trap 'printf "!! setup.sh stopped at line %s (exit %d). The command was %s\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
+trap 'printf "!! setup.sh failed at line %s (exit %d) on %s. Fix that and run remote-setup.sh again.\n" "$LINENO" "$?" "$BASH_COMMAND" >&2' ERR
 
 purge_installed() {  # purge_installed <pkg|glob>... (skips packages that aren't installed)
     local pkgs

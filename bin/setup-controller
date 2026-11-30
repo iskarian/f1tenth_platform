@@ -20,23 +20,23 @@ die() {              # die <error message>
 }
 
 # Pairing needs someone at the controller, so it only runs in a terminal.
-[[ ! -t 0 ]] && die "Run setup-controller from an interactive terminal."
+[[ ! -t 0 ]] && die "setup-controller needs a terminal. Run it at the car or over ssh -t."
 
 bluetoothctl power on || die "Bluetooth didn't start. Reboot the car and try again."
 
-if prompt 'Clear all previously paired devices first? [y/N]' n; then
+if prompt 'Forget all paired devices first? [y/N]' n; then
     if bluetoothctl remove '*'; then        # quoted so the shell doesn't glob
         sleep 1                             # connected devices drop asynchronously
-        printf 'Removed all paired devices.\n'
+        printf 'Forgot all paired devices.\n'
     else
         printf "!! Couldn't remove the paired devices. Going on with pairing.\n" >&2
     fi
 fi
 
-prompt 'Pair PS4/PS5 controller now? [Y/n]' y || exit 0
-printf 'Hold PS + share/create until the light bar blinks rapidly.\n'
+prompt 'Pair a PS4 or PS5 controller now? [Y/n]' y || exit 0
+printf 'Hold PS and Share/Create until the light bar flashes quickly.\n'
 sleep 5
-printf 'Scanning for the controller (Ctrl-C to stop).\n'
+printf '==> Scanning for the controller. Press Ctrl-C to stop.\n'
 
 while :; do
     mac=
@@ -46,7 +46,7 @@ while :; do
         mac=$(bluetoothctl --timeout "$SCAN_SECS" scan on |
               LC_ALL=C grep -Paoi -m1 "$RE")
     done
-    printf 'Found controller %s. Pairing.\n' "$mac"
+    printf '==> Pairing with controller %s.\n' "$mac"
 
     # Pair can fail for weird reasons, so only check the last command's value
     bluetoothctl --agent NoInputNoOutput pair "$mac"

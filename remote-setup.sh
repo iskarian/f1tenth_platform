@@ -40,9 +40,9 @@ done
 
 # ---- Tools on this laptop -------------------------------------------------
 command -v pixi >/dev/null ||
-    die "pixi not found. Install it from $PIXI_INSTALL_URL"
+    die "pixi isn't installed. Install it from $PIXI_INSTALL_URL"
 for tool in git ssh curl; do
-    command -v "$tool" >/dev/null || die "$tool not found."
+    command -v "$tool" >/dev/null || die "$tool isn't installed."
 done
 
 # ---- Config ---------------------------------------------------------------
@@ -80,7 +80,7 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     [ "$t_car" != "$CAR" ] || car_teams=$((car_teams + 1))
 done
 [ "$car_teams" -gt 0 ] ||
-    printf 'TEAMS has no accounts for %s. Check that it is spelled as in config.\n' "$CAR"
+    printf 'TEAMS has no accounts for %s. Check the spelling in config.\n' "$CAR"
 
 # ---- Find the car -----------------------------------------------------------
 # Use only IPv4 and map all possible addresses for a car to one known_hosts entry
@@ -103,7 +103,7 @@ car -o BatchMode=yes true 2>/dev/null || ssh-copy-id "${SSH_OPTS[@]}" "$TARGET"
 
 remote_host=$(car hostname)
 if [ "$remote_host" != "$CAR" ]; then
-    die "$ADDR says its hostname is \"$remote_host\", not \"$CAR\"."
+    die "$ADDR says its hostname is \"$remote_host\", not \"$CAR\". Check --addr or the car name."
 fi
 
 # ---- Build and pack the stack ---------------------------------------------
@@ -152,7 +152,7 @@ SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh &&
     { setup-controller; echo 'Setup complete. System-level configuration changes (including wifi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
-    printf 'If the connection drops, run ssh %s and then tmux attach -t f1setup.\n' "$TARGET"
+    printf 'Note that setup keeps going if the connection drops. Run ssh %s, then tmux attach -t f1setup.\n' "$TARGET"
     car -t "tmux new-session -A -s f1setup $(printf '%q' "$SETUP_CMD; read -r -p 'Press Enter to close. '")"
 else
     car -t "$SETUP_CMD"
