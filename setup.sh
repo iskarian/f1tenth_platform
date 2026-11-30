@@ -8,17 +8,14 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--car CAR] [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
-    echo "  --car:   this car's name in config's TEAMS; its team accounts are created" >&2
+    echo "usage: sudo $0 [--stack PACK_DIR]   (setup-remote.sh runs this for you)" >&2
     echo "  --stack: install the car stack from PACK_DIR/packed.tar (setup-remote.sh passes this)" >&2
     exit 1
 }
 
 STACK_PACK=""
-CAR=""
 while [ $# -gt 0 ]; do
     case "$1" in
-        --car)   [ $# -ge 2 ] || usage; CAR=$2; shift 2 ;;
         --stack) [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
@@ -91,14 +88,12 @@ groupadd -f student
 install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 
 # ---- Team accounts -----------------------------------------------------
-# The car's accounts in student match its TEAMS lines in config. New ones get
-# TEAM_PASS, expired so it must be changed at first login. Each account's
-# ROS_DOMAIN_ID goes in DOMAIN_IDS (user:id lines), which profile.d reads.
-DOMAIN_IDS=/etc/f1tenth-unlv/domain-ids
-install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/f1tenth-ros-domain.sh
-if [ -z "$CAR" ]; then
-    printf "No --car given; team accounts were left as they are.\n"
-elif ! declare -p TEAMS >/dev/null 2>&1; then
+# The accounts in student match the TEAMS lines for this car (its hostname).
+# New ones get TEAM_PASS, expired so it must be changed at first login. Each
+# gets ~/.ros_env (ROS_DOMAIN_ID), which login shells source via profile.d.
+CAR=$(hostname)
+install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/f1tenth-ros-env.sh
+if ! declare -p TEAMS >/dev/null 2>&1; then
     printf "TEAMS is not set in config; team accounts were left as they are.\n"
 else
     declare -A team_ids=()
@@ -109,19 +104,19 @@ else
 
     for t_user in "${!team_ids[@]}"; do
         if ! id "$t_user" >/dev/null 2>&1; then
-            [ -n "${TEAM_PASS:-}" ] || { echo "!! TEAM_PASS is not set in config" >&2; exit 1; }
             adduser --disabled-password --comment "" "$t_user"
             printf '%s:%s\n' "$t_user" "$TEAM_PASS" | chpasswd
             passwd --expire "$t_user"
         fi
         usermod -a -G student "$t_user"
+        home=$(getent passwd "$t_user" | cut -d: -f6)
+        # The home is the user's, so ~/.ros_env could be a symlink. Write a new
+        # file and rename it over, which replaces a link instead of following it.
+        tmp=$(mktemp "$home/.ros_env.XXXXXX")
+        printf 'export ROS_DOMAIN_ID=%s\n' "${team_ids[$t_user]}" >"$tmp"
+        chmod 644 "$tmp"
+        mv -fT "$tmp" "$home/.ros_env"
     done
-
-    install -d -m 755 "$(dirname "$DOMAIN_IDS")"
-    for t_user in "${!team_ids[@]}"; do
-        printf '%s:%s\n' "$t_user" "${team_ids[$t_user]}"
-    done | sort >"$DOMAIN_IDS"
-    chmod 644 "$DOMAIN_IDS"
 
     # Accounts in student that TEAMS doesn't list for this car
     extra=()

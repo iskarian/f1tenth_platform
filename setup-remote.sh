@@ -28,13 +28,6 @@ usage() {
     exit 2
 }
 
-prompt() {           # prompt <question> <default y|n>
-    local a
-    read -r -p "$1 " a || return 1
-    a=${a:-$2}
-    [[ ${a:0:1} == [yY] ]]
-}
-
 # ---- Arguments ----------------------------------------------------------
 CAR="" ADDR=""
 while [ $# -gt 0 ]; do
@@ -167,7 +160,7 @@ fi
 remote_host=$(car hostname)
 if [ "$remote_host" != "$CAR" ]; then
     printf '!! %s says its hostname is "%s", not "%s".\n' "$ADDR" "$remote_host" "$CAR" >&2
-    prompt "Set it up as $CAR anyway? [y/N]" n || exit 1
+    die "setup.sh picks the car's TEAMS lines by hostname. Check CAR, or rename the car."
 fi
 
 # ---- Build and pack the stack ---------------------------------------------
@@ -214,7 +207,7 @@ rsync -a -e "ssh ${SSH_OPTS[*]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-u
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
-SETUP_CMD="$REMOTE_DIR/setup.sh --car $(printf '%q' "$CAR") --stack $REMOTE_DIR/stack && rm -rf $REMOTE_DIR"
+SETUP_CMD="$REMOTE_DIR/setup.sh --stack $REMOTE_DIR/stack && rm -rf $REMOTE_DIR"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     say "It runs in tmux. If the connection drops, run: ssh $TARGET, then tmux attach -t f1setup"
