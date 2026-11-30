@@ -110,12 +110,10 @@ else
         fi
         usermod -a -G student "$t_user"
         home=$(getent passwd "$t_user" | cut -d: -f6)
-        # The home is the user's, so ~/.ros_env could be a symlink. Write a new
-        # file and rename it over, which replaces a link instead of following it.
-        tmp=$(mktemp "$home/.ros_env.XXXXXX")
-        printf 'export ROS_DOMAIN_ID=%s\n' "${team_ids[$t_user]}" >"$tmp"
-        chmod 644 "$tmp"
-        mv -fT "$tmp" "$home/.ros_env"
+        # Written as the user, so whatever ~/.ros_env points to, only files
+        # they could write themselves are touched.
+        runuser -u "$t_user" -- sh -c 'umask 022; printf "export ROS_DOMAIN_ID=%s\n" "$2" >"$1/.ros_env"' \
+            _ "$home" "${team_ids[$t_user]}"
     done
 
     # Accounts in student that TEAMS doesn't list for this car
