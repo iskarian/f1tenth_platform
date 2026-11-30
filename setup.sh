@@ -32,7 +32,9 @@ trap 'on_err "$LINENO"' ERR
 
 prompt() {           # prompt <question> <default y|n>
     local a
-    read -r -p "$1 " a || return 1
+    # read runs in a subshell. When the caller traps Ctrl-C, bash would just
+    # restart a plain read; the subshell dies instead, and that counts as "no".
+    a=$(read -r -p "$1 " a && printf '%s' "$a") || return 1
     a=${a:-$2}
     [[ ${a:0:1} == [yY] ]]
 }
@@ -111,6 +113,10 @@ export PIXI_CACHE_DIR=/var/cache/pixi
 export PATH="$HOME/.pixi/bin:$PATH"
 EOF
 
+# Ctrl-C here ends only the controller step, not the whole setup. With the
+# trap set, bash goes on after setup-controller is interrupted, and a
+# Ctrl-C at a prompt makes its read fail, which answers "no".
+trap 'printf "\n"' INT
 if prompt 'Setup controller now? [Y/n]' y; then
     until setup-controller; do
         prompt 'Controller setup failed. Retry? [Y/n]' y || break
@@ -118,6 +124,7 @@ if prompt 'Setup controller now? [Y/n]' y; then
 else
     printf "Skipping controller setup. To setup later, open a terminal and run:\n  setup-controller\n\n"
 fi
+trap - INT
 
 # TODO: Install stack
 
