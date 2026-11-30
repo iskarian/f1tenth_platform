@@ -193,7 +193,9 @@ if [ "$OFFLINE" -eq 0 ] &&
 fi
 SETUP_ARGS="--stack $REMOTE_DIR/packed.sh --pixi $REMOTE_DIR/pixi"
 [ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
-SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR"
+# After a good run, setup-controller pairs a controller. It stays on the car
+# for the admin to run later.
+SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR && setup-controller"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     say "It runs in tmux. If the connection drops, run: ssh $TARGET, then tmux attach -t f1setup"

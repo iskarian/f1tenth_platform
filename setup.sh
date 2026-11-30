@@ -42,18 +42,11 @@ on_err() {                       # $1 = line number of the failing command
 }
 trap 'on_err "$LINENO"' ERR
 
-prompt() {           # prompt <question> <default y|n>
-    local a
-    # read runs in a subshell. When the caller traps Ctrl-C, bash would just
-    # restart a plain read; the subshell dies instead, and that counts as "no".
-    a=$(read -r -p "$1 " a && printf '%s' "$a") || return 1
-    a=${a:-$2}
-    [[ ${a:0:1} == [yY] ]]
-}
-
 purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that aren't installed
     local pkgs
-    pkgs=$(dpkg-query -W -f='${Package}\n' "$@" 2>/dev/null || true)
+    # The second status letter is n for packages dpkg knows but hasn't installed.
+    pkgs=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' "$@" 2>/dev/null |
+           awk '$1 !~ /^.n/ { print $2 }' || true)
     [ -n "$pkgs" ] || return 0
     apt purge --auto-remove --show-progress -y $pkgs
 }
@@ -103,23 +96,12 @@ for t_user in "${!team_ids[@]}"; do
         _ "$home" "${team_ids[$t_user]}"
 done
 
-# Accounts in student that TEAMS doesn't list for this car
-extra=()
+# Accounts in student that TEAMS doesn't list for this car are removed, with
+# their home directories.
 IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
 for m in "${members[@]}"; do
-    if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then extra+=("$m"); fi
+    if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then deluser --remove-home "$m"; fi
 done
-if [ ${#extra[@]} -gt 0 ]; then
-    printf '\nThese team accounts are not in TEAMS for %s:\n  %s\n' "$CAR" "${extra[*]}"
-    printf 'Removing them deletes their home directories and everything in them.\n'
-    if prompt 'Remove them? [y/N]' n; then
-        for m in "${extra[@]}"; do
-            deluser --remove-home "$m"
-        done
-    else
-        printf "Kept them.\n"
-    fi
-fi
 
 # Ethernet port setup for Hokuyo LIDAR
 install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/05-hokuyo.yaml
@@ -184,8 +166,6 @@ PIXI_CACHE=/var/cache/pixi
 install -d -o root -g users -m 2770 "$PIXI_CACHE"
 setfacl -d -m u::rwx,g::rwx,m::rwx,o::--- "$PIXI_CACHE"
 
-export PIXI_CACHE_DIR="$PIXI_CACHE"     # inherited by setup-controller.sh
-
 # remote-setup.sh brings pixi from the TA laptop (same version), so this
 # works offline. Owned by root: team accounts must not own the shared binary.
 install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
@@ -194,37 +174,15 @@ install -o root -g root -m 755 "$PIXI_FILE" /usr/local/bin/pixi
 # PIXI_CACHE_DIR set in the unit, and `sudo` drops it (sudoers env_keep).
 install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/pixi.sh
 
-# Ctrl-C here ends only the controller step, not the whole setup. With the
-# trap set, bash goes on after setup-controller is interrupted, and a
-# Ctrl-C at a prompt makes its read fail, which answers "no".
-trap 'printf "\n"' INT
-if prompt 'Setup controller now? [Y/n]' y; then
-    until setup-controller; do
-        prompt 'Controller setup failed. Retry? [Y/n]' y || break
-    done
-else
-    printf "Skipping controller setup. To setup later, open a terminal and run:\n  setup-controller\n\n"
-fi
-trap - INT
-
 # ---- Car stack ---------------------------------------------------------
 # The stack is packed on the TA's laptop (remote-setup.sh). Unpack it into
 # STACK_HOME; f1tenth-unlv sources its activate.sh and starts the stack.
 # activate.sh holds absolute paths, so unpack in place, not elsewhere and move.
 STACK_HOME=/opt/f1tenth-unlv
 install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
-# Keep the old stack until the new one unpacks, and put it back if not.
-rm -rf "$STACK_HOME.old"
-[ ! -e "$STACK_HOME" ] || mv "$STACK_HOME" "$STACK_HOME.old"
+rm -rf "$STACK_HOME"
 install -d -m 755 "$STACK_HOME"
-if bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash; then
-    rm -rf "$STACK_HOME.old"
-else
-    rm -rf "$STACK_HOME"
-    [ ! -e "$STACK_HOME.old" ] || mv "$STACK_HOME.old" "$STACK_HOME"
-    echo "!! The stack didn't unpack. The car keeps its previous stack." >&2
-    exit 1
-fi
+bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash
 
 printf "Setup complete. Please reboot the system (sudo reboot) to apply changes.\n"
 
