@@ -16,8 +16,8 @@ set -euo pipefail
 
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
 PIXI_INSTALL_URL="https://pixi.prefix.dev/latest/installation/"
-# pixi-pack packs the stack here, and pixi-unpack (same version) unpacks it
-# on the car.
+# pixi-pack packs the stack here into a self-extracting script, which carries
+# its own pixi-unpack for the car.
 PIXI_PACK_VERSION="0.7.12"
 USB_ADDR="192.168.55.1"
 
@@ -164,7 +164,7 @@ fi
 # ---- WORKAROUND: pixi-pack can't pack the stack's path dependencies yet ----
 # Once it can, replace this whole block with:
 #   pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack \
-#       --platform linux-aarch64 -o "$PACK_DIR/packed.tar" "$STACK_SRC"
+#       --platform linux-aarch64 --create-executable -o "$PACK_DIR/packed.sh" "$STACK_SRC"
 # pixi-pack 0.7.12 fails on them because it
 #  1. only builds a source package that has its own pixi.toml (ours have
 #     package.xml), and
@@ -186,44 +186,18 @@ sed -e 's/{ path = .* }/"*"/' -e 's/^platforms = .*/platforms = ["linux-aarch64"
     "$STACK_SRC/pixi.toml" >"$PACK_DIR/pixi.toml"
 cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
 (cd "$PACK_DIR" && pixi workspace channel add --no-install --prepend ./release &&
-    pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack --platform linux-aarch64 -o packed.tar)
+    pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack \
+        --platform linux-aarch64 --create-executable -o packed.sh)
 # ---- END WORKAROUND ----------------------------------------------------------
 
-# pixi-unpack for the car, the same version as pixi-pack.
-# Cached per version, so a re-run works when this laptop has no internet.
-UNPACK_BIN="$UNPACK_CACHE/pixi-unpack-$PIXI_PACK_VERSION-aarch64"
-if [ ! -x "$UNPACK_BIN" ]; then
-    say "Downloading pixi-unpack $PIXI_PACK_VERSION for the car"
-    curl -fsSL -o "$UNPACK_BIN.part" \
-        "https://github.com/Quantco/pixi-pack/releases/download/v$PIXI_PACK_VERSION/pixi-unpack-aarch64-unknown-linux-musl"
-    chmod +x "$UNPACK_BIN.part"
-    mv "$UNPACK_BIN.part" "$UNPACK_BIN"
-fi
-
-# pixi for the car, the same version as this laptop's. The tarball is checked
-# against its release checksum (the bare binary has none), then cached.
-PIXI_LAPTOP_VERSION=$(pixi --version | awk '{print $2}')
-PIXI_BIN="$UNPACK_CACHE/pixi-$PIXI_LAPTOP_VERSION-aarch64"
-if [ ! -x "$PIXI_BIN" ]; then
-    say "Downloading pixi $PIXI_LAPTOP_VERSION for the car"
-    pixi_url="https://github.com/prefix-dev/pixi/releases/download/v$PIXI_LAPTOP_VERSION/pixi-aarch64-unknown-linux-musl.tar.gz"
-    curl -fsSL -o "$WORK/pixi.tar.gz" "$pixi_url"
-    pixi_sum=$(curl -fsSL "$pixi_url.sha256" | awk '{print $1}')
-    echo "$pixi_sum  $WORK/pixi.tar.gz" | sha256sum -c --quiet ||
-        die "The pixi download doesn't match its checksum."
-    tar -xzf "$WORK/pixi.tar.gz" -O pixi >"$PIXI_BIN.part"
-    chmod +x "$PIXI_BIN.part"
-    mv "$PIXI_BIN.part" "$PIXI_BIN"
-fi
+# pixi for the car, the same version as this laptop's.
+curl -fsSL "https://github.com/prefix-dev/pixi/releases/download/v$(pixi --version | cut -d' ' -f2)/pixi-aarch64-unknown-linux-musl.tar.gz" |
+    tar -xzC "$WORK" pixi
 
 # ---- Copy to the car and run setup.sh --------------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
 say "Copying the setup repo and the stack to $CAR:$REMOTE_DIR"
-car mkdir "$REMOTE_DIR/stack"
-scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$TARGET:$REMOTE_DIR/"
-scp "${SSH_OPTS[@]}" "$PACK_DIR/packed.tar" "$TARGET:$REMOTE_DIR/stack/"
-scp "${SSH_OPTS[@]}" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/stack/pixi-unpack"
-scp "${SSH_OPTS[@]}" "$PIXI_BIN" "$TARGET:$REMOTE_DIR/pixi"
+scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$WORK/pixi" "$TARGET:$REMOTE_DIR/"
 
 # tmux keeps setup.sh running if the SSH connection drops. A fresh car may not
 # have it yet (setup.sh installs it), so fall back to a plain session.
@@ -234,7 +208,7 @@ if [ "$OFFLINE" -eq 0 ] &&
     say "$CAR has no internet access, so setup.sh skips apt (--offline)."
     OFFLINE=1
 fi
-SETUP_ARGS="--stack $REMOTE_DIR/stack --pixi $REMOTE_DIR/pixi"
+SETUP_ARGS="--stack $REMOTE_DIR/packed.sh --pixi $REMOTE_DIR/pixi"
 [ "$OFFLINE" -eq 0 ] || SETUP_ARGS="--offline $SETUP_ARGS"
 SETUP_CMD="$REMOTE_DIR/setup.sh $SETUP_ARGS && rm -rf $REMOTE_DIR"
 say "Running setup.sh on $CAR."

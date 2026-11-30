@@ -8,10 +8,10 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: sudo $0 [--offline] [--stack PACK_DIR] [--pixi FILE]   (remote-setup.sh runs this for you)" >&2
+    echo "usage: sudo $0 [--offline] [--stack FILE] [--pixi FILE]   (remote-setup.sh runs this for you)" >&2
     echo "  --offline: skip the steps that need the internet (apt updates and installs)" >&2
     echo "  --pixi:    install FILE as /usr/local/bin/pixi (remote-setup.sh passes this)" >&2
-    echo "  --stack: install the car stack from PACK_DIR/packed.tar (remote-setup.sh passes this)" >&2
+    echo "  --stack:   install the car stack from FILE, a pixi-pack executable (remote-setup.sh passes this)" >&2
     exit 1
 }
 
@@ -22,7 +22,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --offline) OFFLINE=1; shift ;;
         --pixi)    [ $# -ge 2 ] || usage; PIXI_FILE=$(realpath "$2"); shift 2 ;;
-        --stack) [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
+        --stack)   [ $# -ge 2 ] || usage; STACK_PACK=$(realpath "$2"); shift 2 ;;
         *)       usage ;;
     esac
 done
@@ -248,15 +248,11 @@ trap - INT
 STACK_HOME=/opt/f1tenth-unlv
 install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
 if [ -n "$STACK_PACK" ]; then
-    [ -f "$STACK_PACK/packed.tar" ] && [ -x "$STACK_PACK/pixi-unpack" ] || {
-        echo "!! $STACK_PACK needs packed.tar and pixi-unpack (remote-setup.sh copies both)" >&2
-        exit 1
-    }
     # Keep the old stack until the new one unpacks, and put it back if not.
     rm -rf "$STACK_HOME.old"
     [ ! -e "$STACK_HOME" ] || mv "$STACK_HOME" "$STACK_HOME.old"
     install -d -m 755 "$STACK_HOME"
-    if "$STACK_PACK/pixi-unpack" --output-directory "$STACK_HOME" --shell bash "$STACK_PACK/packed.tar"; then
+    if bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash; then
         rm -rf "$STACK_HOME.old"
     else
         rm -rf "$STACK_HOME"
