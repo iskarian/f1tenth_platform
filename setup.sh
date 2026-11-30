@@ -98,7 +98,7 @@ install -m 644 -t /etc/udev/rules.d "${SCRIPT_DIR}"/conf/udev/*
 # Disable wifi power saving
 install -m 644 -t /etc/modprobe.d "${SCRIPT_DIR}"/conf/modprobe.d/*
 # Install scripts, and the Wi-Fi template that wifi-connect fills in
-install -m 744 -t /usr/local/bin "${SCRIPT_DIR}"/bin/setup-controller "${SCRIPT_DIR}"/bin/wifi-connect
+install -m 755 -t /usr/local/bin "${SCRIPT_DIR}"/bin/setup-controller "${SCRIPT_DIR}"/bin/wifi-connect
 WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
 install -D -m 644 "${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml "$WIFI_TEMPLATE"
 
