@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
 #
 # ######## Jetson Setup ########
-# 
+#
+# remote-setup.sh copies this repo to the car and runs this there, as root.
 # Please keep this script idempotent.
 #
 
 set -euo pipefail
 
-usage() {
-    echo "usage: $0 [--offline] --stack FILE --pixi FILE   (remote-setup.sh runs this on the car)" >&2
-    echo "  --offline: skip the steps that need the internet (apt updates and installs)" >&2
-    echo "  --pixi:    install FILE as /usr/local/bin/pixi" >&2
-    echo "  --stack:   install the car stack from FILE, a pixi-pack executable" >&2
-    exit 1
-}
+usage() { echo "usage: $0 [--offline] --stack FILE --pixi FILE" >&2; exit 1; }
 
 STACK_PACK=""
 PIXI_FILE=""
@@ -27,20 +22,10 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-[ -n "$STACK_PACK" ] && [ -n "$PIXI_FILE" ] && [ "$(id -u)" -eq 0 ] || usage
+[ -n "$STACK_PACK" ] && [ -n "$PIXI_FILE" ] || usage
 
-# Any unhandled failure ends the script with an explanation 
-on_err() {                       # $1 = line number of the failing command
-    local rc=$? line=$1
-    trap - ERR                   # don't recurse if this handler itself fails
-    set +x                       # keep the message readable
-    printf '\n' >&2
-    printf '!! setup failed (exit %d) at line %s\n' "$rc" "$line" >&2
-    printf '   command: %s\n\n' "$BASH_COMMAND" >&2
-    printf 'Fix the cause above, then run remote-setup.sh again.\n' >&2
-    exit "$rc"
-}
-trap 'on_err "$LINENO"' ERR
+# Some failures print nothing, so name the failing command.
+trap 'printf "!! setup failed (exit %d) at line %s: %s\n" "$?" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
 purge_installed() {  # purge_installed <pkg|glob>...  — skips packages that aren't installed
     local pkgs
@@ -85,7 +70,7 @@ done
 for t_user in "${!team_ids[@]}"; do
     if ! id "$t_user" >/dev/null 2>&1; then
         adduser --disabled-password --comment "" "$t_user"
-        printf '%s:%s\n' "$t_user" "${DEFAULT_TEAM_PASS:?DEFAULT_TEAM_PASS is not set in config}" | chpasswd
+        printf '%s:%s\n' "$t_user" "$DEFAULT_TEAM_PASS" | chpasswd
         passwd --expire "$t_user"
     fi
     usermod -a -G student "$t_user"
@@ -183,8 +168,6 @@ install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
 rm -rf "$STACK_HOME"
 install -d -m 755 "$STACK_HOME"
 bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash
-
-printf "Setup complete. Please reboot the system (sudo reboot) to apply changes.\n"
 
 # TODO:
 #  - maxn super: cat /etc/nvpmodel.conf; sudo nvpmodel -m <mode>
