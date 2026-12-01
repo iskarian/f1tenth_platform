@@ -141,11 +141,11 @@ fi
 apt-get clean
 
 # ---- Car stack ---------------------------------------------------------
-# Unpack in place, since activate.sh (which f1tenth-unlv sources) holds absolute paths.
+# Unpack in place, since activate.sh (which f1-stack sources) holds absolute paths.
 STACK_HOME=/opt/f1tenth-unlv
 # Remove pixi from older setups, since the car no longer uses it.
 rm -rf /usr/local/bin/pixi /var/cache/pixi /etc/profile.d/pixi.sh
-install -m 755 "${SCRIPT_DIR}"/bin/f1tenth-unlv /usr/local/bin/f1tenth-unlv
+install -m 755 "${SCRIPT_DIR}"/bin/f1-stack /usr/local/bin/f1-stack
 rm -rf "$STACK_HOME"
 install -d -m 755 "$STACK_HOME"
 bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash
