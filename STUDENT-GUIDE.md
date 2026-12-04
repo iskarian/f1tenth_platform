@@ -2,8 +2,6 @@
 
 <!-- f1 is on the f1 branch of this repo, in f1/. Tested so far: f1 init and the pack. Not tested: f1 setup, f1 sim, and the whole car side. -->
 
-<!-- TODO: this is the workflow without f1, from DECISIONS.md (2026-12-04): the pixi tasks pack, deploy and drive, car/deploy.sh, and f1-run on the car. Tested: f1-run with fake processes, and that pixi parses the tasks. Not tested on a car, or end to end. -->
-
 You work on each lab in its own directory, with pixi. You run your lab in the simulator on your laptop, then send it to the car and run it there over `ssh`.
 
 <!-- TODO f1: You work on each lab in its own directory, with pixi and one command, `f1`. `f1` runs your lab in the simulator on your laptop, and sends it to the car and runs it there. -->
@@ -137,7 +135,7 @@ So pixi builds it with the ROS build tools and installs it into the lab's enviro
 
 A pixi shell that is already open doesn't see your changes. Run `pixi install` in it, or use `pixi run go`, which rebuilds first.
 
-<!-- TODO: untested: that pixi run and pixi shell rebuild a path package after an edit, and that an open pixi shell needs pixi install. -->
+<!-- TODO: untested: that an open pixi shell needs pixi install to see an edit. Tested 2026-12-04: pixi run rebuilds a path package after an edit. -->
 
 ### Start a lab without a starter
 
@@ -238,8 +236,6 @@ To send your lab without running it, use `pixi run deploy`.
 - `drive` runs its own command on the car, not your `go` task. See [Change what `go` runs](#change-what-go-runs).
 
 `car/deploy.sh` lists the commands it runs, if you want to run them by hand.
-
-<!-- TODO: untested on a car: that a dropped connection stops both. f1-run turns SIGHUP into SIGINT, tested with fake processes only. -->
 
 <!-- TODO f1:
 1. Send your lab to the car with `f1 ready`. This builds your packages for the car, sends the lab's whole environment, and starts the car's stack. The first time, it sends 100 to 300 MB. After that, it only sends what changed. **This needs internet on your laptop**, the first time and whenever your dependencies change.
@@ -443,8 +439,6 @@ ros2 run my_pkg safety_node --ros-args --params-file config/params.yaml
 ```
 
 A relative path is read from where the command runs, so run these from the lab directory.
-
-<!-- TODO: untested on the car: a relative params path from f1/lab. -->
 
 <!-- TODO f1:
 ### See the car's logs after you quit
