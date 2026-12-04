@@ -318,6 +318,8 @@ The `drive` task runs its own command on the car. Edit it to match:
 drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch my_pkg launch.py ttc_thresh:=0.3", depends-on = ["deploy"] }
 ```
 
+`drive` runs one command on the car. To run several nodes there, put them in a launch file. (`go` can run several commands joined with `&`, but `drive` can't.) Use paths relative to the lab directory in `drive`, not `$PWD`, since `$PWD` is your laptop's directory.
+
 <!-- TODO f1: Note that `go` must be a plain command. It can't use pixi's task arguments (`{{ arg }}`), since the car has no pixi. -->
 
 ### Add a dependency
@@ -327,6 +329,8 @@ pixi add ros-jazzy-PACKAGE
 ```
 
 This adds it to `[dependencies]` in `pixi.toml`, which the car uses too. The dependencies in your `package.xml` (`<depend>` and `<exec_depend>`) also reach the car.
+
+**List everything your code imports in `package.xml`.** Your laptop has the whole ROS desktop and the simulator, so a missing dependency often works there anyway. The car only has ROS base and what you list, so the node fails there with `ModuleNotFoundError`. For example, `import scipy` needs `<exec_depend>python3-scipy</exec_depend>`, and `ackermann_msgs` needs `<depend>ackermann_msgs</depend>`.
 
 ### Add another package of your own
 
@@ -378,6 +382,8 @@ ros2-particle-filter = { path = "deps/particle_filter" }
 
 The name must be `ros2-` and the package's name, with `-` instead of `_`. Put it in `[dependencies]`, not in a feature, so the car gets it too.
 
+Note that your own `package.xml` must not list it (no `<depend>particle_filter</depend>`). pixi would look for a `ros-jazzy-particle-filter` package, which doesn't exist, and the build fails.
+
 **particle_filter on the car is built without CUDA**, so set `range_method` to `rm` (or another CPU method) in its config, not `rmgpu`.
 
 ### Give the simulator a config file
@@ -388,7 +394,7 @@ Give the launch file a config file, a map, or both, with absolute paths. A relat
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py config:=$PWD/config/sim.yaml map_path:=$PWD/maps/my_map.yaml
 ```
 
-- Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout.
+- Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout. A `sim.yaml` from an older simulator may not work. For example, `num_agent` is now `num_agents`, and the old name fails with `KeyError: 'num_agents'`.
 - Keep the map's yaml, its image and any csv files it names in one directory.
 - Turn off Foxglove with `open_foxglove:=False` on the command line. The simulator ignores that setting in your own config.
 
