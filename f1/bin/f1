@@ -36,6 +36,7 @@ cmd_init() {
     fi
     name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$dir/package.xml" | head -n 1)
     [ -n "$name" ] || die "$dir/package.xml has no <name>."
+    # TODO: rename to ros2-* once pixi names a package.xml path dependency ros2-* (pixi 0.86.0 still requires ros-jazzy-*).
     sed -e "s|@NAME@|$(basename "$PWD")|" -e "s|@DIR@|$dir|g" -e "s|@PKG@|$name|g" \
         -e "s|@CONDA@|ros-jazzy-${name//_/-}|" "$SHARE/template.toml" >pixi.toml
     mkdir -p tools

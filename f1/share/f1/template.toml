@@ -10,6 +10,7 @@ channels = [
 platforms = ["linux-64", "linux-aarch64"]
 
 [dependencies]
+# TODO: rename to ros2-* once pixi names a package.xml path dependency ros2-* (pixi 0.86.0 still requires ros-jazzy-*).
 @CONDA@ = { path = "@DIR@/package.xml" }
 # ros2-particle-filter = { path = "tools/particle_filter" }  # Uncomment to use particle_filter.
 

@@ -134,6 +134,8 @@ Edit it to run what you need. `go` runs your code in the lab's *car environment*
 
 You don't run `colcon build`, and you don't source `install/setup.bash`. Each of your packages is listed in `pixi.toml` by its `package.xml`:
 
+<!-- TODO: rename to ros2-* once pixi names a package.xml path dependency ros2-* (pixi 0.86.0 still requires ros-jazzy-*). -->
+
 ```toml
 [dependencies]
 ros-jazzy-my-pkg = { path = "my_pkg/package.xml" }
@@ -347,6 +349,8 @@ After you change a dependency (in `package.xml`, or in a wrapper such as `tools/
 If pixi says it can't find a package for a rosdep key, check the key's spelling on [the rosdep key lists](https://github.com/ros/rosdistro/tree/master/rosdep), then ask your TA.
 
 ### Add another package of your own
+
+<!-- TODO: rename to ros2-* once pixi names a package.xml path dependency ros2-* (pixi 0.86.0 still requires ros-jazzy-*). -->
 
 Add it to `[dependencies]` in `pixi.toml`, next to the first one. The name must be `ros-jazzy-` and the package's name, with `-` instead of `_`:
 
