@@ -199,11 +199,13 @@ Anything after `pixi run go` is added to the end of the `go` task, so you can ch
 pixi run go speed:=2.0
 ```
 
-Run RViz, in another pixi shell:
+Start RViz:
 
 ```shell
-rviz2
+pixi run rviz
 ```
+
+It starts in the background, so you can keep using the terminal, and it keeps running after you close it. It opens the lab's `.rviz` file if the lab has one. To save your layout, use *File* → *Save Config As* in RViz, save it in the lab (for example `rviz/lab.rviz`), and commit it. If RViz doesn't appear, its output is in `.pixi/rviz.log`.
 
 <!-- TODO f1:
 Run it in the simulator:
@@ -268,15 +270,15 @@ If they've left and it stays taken, ask a TA to restart it.
 
 ### Seeing your robot
 
-While your nodes run on the car, you can see its topics on your laptop with RViz, Foxglove, or `ros2 topic`. A pixi shell already has your team's `ROS_DOMAIN_ID` from `pixi.toml`, so run, in a pixi shell:
+While your nodes run on the car, you can see its topics on your laptop with RViz, Foxglove, or `ros2 topic`. `pixi run` already has your team's `ROS_DOMAIN_ID` from `pixi.toml`, so run:
 
 ```shell
-rviz2
+pixi run rviz
 ```
 
 If you see no topics from the car, check your laptop's firewall. ROS 2 needs the car's UDP traffic, including multicast, to reach your laptop.
 
-<!-- TODO: A bare rviz2 opens an empty config. Consider documenting -d with f1tenth_gym_ros's gym_bridge.rviz. Tested 2026-12-04 (TESTING-SETUP.md): the laptop saw all of the car's nodes and topics with the same ROS_DOMAIN_ID once its firewall allowed the car's traffic. Tested again 2026-12-04 over USB-C during pixi run drive: with the same ROS_DOMAIN_ID, the laptop saw the car's 8 nodes and 18 topics with default discovery and no firewall change. -->
+<!-- Tested 2026-12-04 (TESTING-SETUP.md): the laptop saw all of the car's nodes and topics with the same ROS_DOMAIN_ID once its firewall allowed the car's traffic. Tested again 2026-12-04 over USB-C during pixi run drive: with the same ROS_DOMAIN_ID, the laptop saw the car's 8 nodes and 18 topics with default discovery and no firewall change. -->
 
 ## Extras
 
@@ -287,6 +289,7 @@ All the commands, run in the lab directory. In a pixi shell, you can leave out `
 | `pixi install`                                              | Install the lab's environment on your laptop. |
 | `pixi run ros2 launch f1tenth_gym_ros gym_bridge_launch.py` | Start the simulator.                          |
 | `pixi run go [ARG]...`                                      | Start the `go` task on your laptop.           |
+| `pixi run rviz`                                             | Start RViz in the background.                 |
 | `pixi run pack`                                             | Pack the lab for the car into `.pack/env`.    |
 | `pixi shell`                                                | Activate the lab's environment.               |
 | `pixi run COMMAND`                                          | Run `COMMAND` in a one-time pixi shell.       |
