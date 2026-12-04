@@ -89,14 +89,6 @@ systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
 install -D -m 644 -t /etc/ssh/sshd_config.d "${SCRIPT_DIR}"/conf/sshd_config.d/f1tenth.conf
 sshd -t
 systemctl reload ssh
-# Remove the takeover and the shell gate from older setups. Restarting the
-# car replaces the takeover.
-rm -f /usr/local/sbin/f1tenth-takeover /etc/sudoers.d/f1tenth-takeover \
-    /etc/systemd/logind.conf.d/f1tenth.conf /etc/profile.d/f1tenth-gate.sh
-# f1-stack replaced the f1tenth-unlv launcher.
-rm -f /usr/local/bin/f1tenth-unlv
-# This repo was called f1tenth_setup before.
-rm -rf /usr/local/share/f1tenth_setup
 # pixi run deploy (and f1 ready) send a team's environment as a pixi-pack
 # directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
@@ -149,8 +141,6 @@ apt-get clean
 # ---- Car stack ---------------------------------------------------------
 # Unpack in place, since activate.sh (which f1-stack sources) holds absolute paths.
 STACK_HOME=/opt/f1tenth-unlv
-# Remove pixi from older setups, since the car no longer uses it.
-rm -rf /usr/local/bin/pixi /var/cache/pixi /etc/profile.d/pixi.sh
 install -m 755 -t /usr/local/bin "${SCRIPT_DIR}"/bin/f1-stack "${SCRIPT_DIR}"/bin/f1-run
 rm -rf "$STACK_HOME"
 install -d -m 755 "$STACK_HOME"
