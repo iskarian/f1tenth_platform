@@ -5,7 +5,7 @@
 # pixi runs pack first, and pack skips itself when the lab hasn't changed.
 #
 # By hand, this is:
-#   rsync -a --delete .pack/env/ TEAM@CAR:f1/pack/
+#   rsync -a --delete --filter='P cache/' .pack/env/ TEAM@CAR:f1/pack/
 #   ssh TEAM@CAR 'rm -rf f1/env f1/activate.sh && pixi-unpack f1/pack -o f1'
 #   git ls-files -co --exclude-standard | rsync -a --files-from=- . TEAM@CAR:f1/lab/
 #
@@ -26,7 +26,9 @@ ssh "$car" 'mkdir -p f1/lab'
 
 # 1. The environment. Unpacking takes a while, so only unpack it when the pack
 #    changed or it isn't there yet (a new car, or a teammate's account).
-changed=$(rsync -a --delete --itemize-changes .pack/env/ "$car:f1/pack/" |
+#    pixi-unpack leaves a cache in f1/pack, so keep it, or every deploy
+#    would count as a change.
+changed=$(rsync -a --delete --filter='P cache/' --itemize-changes .pack/env/ "$car:f1/pack/" |
     grep -E '^(>|\*deleting)' || true)
 # shellcheck disable=SC2029 # expands here on purpose
 ssh "$car" "if [ -n '${changed:+1}' ] || [ ! -f f1/activate.sh ]; then

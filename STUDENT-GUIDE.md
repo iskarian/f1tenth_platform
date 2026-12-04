@@ -342,6 +342,44 @@ Then add its directory to the `inputs` of the `pack` task, so a change to it get
 pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "my_pkg/**", "my_other_pkg/**"], outputs = [".pack/env/**"] }
 ```
 
+### Use a ROS package from git
+
+Some labs use a ROS package that isn't on the package channels, such as [particle_filter](https://github.com/f1tenth/particle_filter). You don't clone it. pixi builds it from git, for your laptop and for the car.
+
+Your lab's starter may already have this. If not, make a small package for it in your lab, at `deps/particle_filter/pixi.toml`:
+
+```toml
+[package.build]
+backend = { name = "pixi-build-ros", version = "*" }
+
+[package.build.source]
+git = "https://github.com/f1tenth/particle_filter.git"
+branch = "jazzy-rmgpu"
+
+[package.build.config]
+distro = "jazzy"
+# rosdep keys that pixi doesn't know yet
+extra-package-mappings = [
+  { cython3 = { conda = ["cython"] } },
+  { python3-dev = { conda = ["python"] } },
+]
+
+# range_libc's CMakeLists.txt adds -march=native, which the car's compiler
+# rejects when it builds on your laptop. The last -march wins.
+[package.build.target.linux-aarch64.config]
+env = { CXXFLAGS = "-march=armv8.2-a" }
+```
+
+Then add it to `[dependencies]` in `pixi.toml`, and add `deps/**` to the `inputs` of the `pack` task:
+
+```toml
+ros2-particle-filter = { path = "deps/particle_filter" }
+```
+
+The name must be `ros2-` and the package's name, with `-` instead of `_`. Put it in `[dependencies]`, not in a feature, so the car gets it too.
+
+**particle_filter on the car is built without CUDA**, so set `range_method` to `rm` (or another CPU method) in its config, not `rmgpu`.
+
 ### Give the simulator a config file
 
 Give the launch file a config file, a map, or both, with absolute paths. A relative path is read from inside the simulator's package, not your lab. `$PWD` makes the path absolute:
