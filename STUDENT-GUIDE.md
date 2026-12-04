@@ -124,7 +124,7 @@ The starter comes with:
 go = "ros2 launch my_pkg launch.py"
 ```
 
-Edit it to run what you need. `go` runs in the lab's *car environment*, with the same packages as on the car: ROS base and what your `package.xml` lists. So a missing dependency fails on your laptop first, not on the car. Everything else (`pixi shell`, the simulator, `rviz2`) uses the full environment, with the ROS desktop and the simulator.
+Edit it to run what you need. `go` runs your code in the lab's *car environment*, with only the packages your `package.xml` lists plus basics like `ros2 launch`. If it runs on your laptop, it will run on the car. Everything else (`pixi shell`, the simulator, `rviz2`) uses the full environment, with the ROS desktop and the simulator.
 
 ### pixi builds your packages
 
@@ -324,13 +324,16 @@ drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch my_pkg launch.py ttc_thre
 
 ### Add a dependency
 
-```shell
-pixi add ros-jazzy-PACKAGE
+Add it to your package's `package.xml`, as in any ROS package, with the package's rosdep key. pixi reads `package.xml` and installs the matching packages on your laptop and the car, the next time you run `pixi install`, `pixi run` or `pixi shell`. You don't need to add it to `pixi.toml`.
+
+```xml
+<depend>ackermann_msgs</depend>
+<exec_depend>python3-scipy</exec_depend>
 ```
 
-This adds it to `[dependencies]` in `pixi.toml`, which the car uses too. The dependencies in your `package.xml` (`<depend>` and `<exec_depend>`) also reach the car.
+**List everything your code imports in `package.xml`.** The car only has what you list, so a missing dependency fails there with `ModuleNotFoundError`. `pixi run go` uses the same packages as the car, so if it runs on your laptop, it will run on the car.
 
-**List everything your code imports in `package.xml`.** Your laptop has the whole ROS desktop and the simulator, so a missing dependency often works there anyway. The car only has ROS base and what you list, so the node fails there with `ModuleNotFoundError`. For example, `import scipy` needs `<exec_depend>python3-scipy</exec_depend>`, and `ackermann_msgs` needs `<depend>ackermann_msgs</depend>`.
+If pixi says it can't find a package for a rosdep key, check the key's spelling on [the rosdep key lists](https://github.com/ros/rosdistro/tree/master/rosdep), then ask your TA.
 
 ### Add another package of your own
 
@@ -369,9 +372,23 @@ extra-package-mappings = [
 ]
 
 # range_libc's CMakeLists.txt adds -march=native, which the car's compiler
-# rejects when it builds on your laptop. The last -march wins.
+# rejects when it builds on your laptop. The last -march wins. CUDAARCHS is
+# the car's GPU (Orin).
 [package.build.target.linux-aarch64.config]
-env = { CXXFLAGS = "-march=armv8.2-a" }
+env = { CXXFLAGS = "-march=armv8.2-a", CUDAARCHS = "87" }
+
+# CUDA for the car's GPU (range_method rmgpu). It matches the car's CUDA 13.2.
+[package.target.linux-aarch64.build-dependencies]
+cuda-version = "13.2.*"
+cuda-nvcc_linux-aarch64 = "13.2.*"
+
+[package.target.linux-aarch64.host-dependencies]
+cuda-version = "13.2.*"
+cuda-cudart-dev = "13.2.*"
+
+[package.target.linux-aarch64.run-dependencies]
+cuda-version = "13.2.*"
+cuda-cudart = "13.2.*"
 ```
 
 Then add it to `[dependencies]` in `pixi.toml`:
@@ -390,18 +407,18 @@ The name must be `ros2-` and the package's name, with `-` instead of `_`. Put it
 
 Note that your own `package.xml` must not list it (no `<depend>particle_filter</depend>`). pixi would look for a `ros-jazzy-particle-filter` package, which doesn't exist, and the build fails.
 
-**particle_filter on the car is built without CUDA**, so set `range_method` to `rm` (or another CPU method) in its config. Its default, `rmgpu`, stops with an error on the car.
+**On the car, particle_filter is built with CUDA**, so `range_method: rmgpu` (its default) runs on the GPU. On your laptop it is built without CUDA, so use `rm` (or another CPU method) in the simulator's config. `rmgpu` stops with an error there.
 
 ### Give the simulator a config file
 
-Give the launch file a config file, a map, or both, with absolute paths. A relative path is read from inside the simulator's package, not your lab. `$PWD` makes the path absolute:
+Give the launch file a config file, a map, or both, with absolute paths. A relative path is read from inside the simulator's package instead of your lab. `$PWD` makes the path absolute:
 
 ```shell
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py config:=$PWD/config/sim.yaml map_path:=$PWD/maps/my_map.yaml
 ```
 
-- Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout. A `sim.yaml` from an older simulator may not work. For example, `num_agent` is now `num_agents`, and the old name fails with `KeyError: 'num_agents'`.
-- Keep the map's yaml, its image and any csv files it names in one directory.
+- Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout. A `sim.yaml` from an older config may not work. For example, `num_agent` is now `num_agents`, and the old name fails with `KeyError: 'num_agents'`.
+- Keep the map's yaml, its image and any csv files it references in one directory.
 - A map from slam_toolbox (its `.yaml` and `.pgm`) works as it is. Without a centerline, the simulator says "Map has no centerline/raceline" and turns off lap counting, and everything else works.
 - Set the car's start pose in your config to a free spot on your map. The default start can be outside a custom map, and the simulator doesn't warn you.
 - A centerline is optional. If you want lap counting, name it in the yaml (`centerline: my_map_centerline.csv`, as the simulator's `levine.yaml` does), or put `my_map_centerline.csv` next to `my_map.yaml`. Its first line is a header with at least `x_m` and `y_m` (such as `# x_m, y_m, w_tr_right_m, w_tr_left_m`), then one point per line. A `centerline:` key that names a missing file stops the simulator with a `FileNotFoundError`.

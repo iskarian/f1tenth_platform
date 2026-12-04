@@ -33,20 +33,24 @@ The Jetson Orin dev kit does not come with an operating system pre-installed, so
 6. **If the installer asks to update the firmware, press `y`.** The Jetson may reboot several times while updating the firmware.
 7. At the menu, select `Install Jetson ISO r39.*`, then select `Install on NVMe`.
 8. When setup is finished, the Jetson will reboot into the first-time setup wizard. Remove the USB drive.
-9. Proceed with the first-time setup wizard. Set the hostname to a unique name for the car (no spaces or punctuation). Set the username to `f1`, and record the password you enter. Leave the domain name blank. **If you press Cancel at any point, reboot the Jetson and start the first-time setup over.**
-10. When the wizard asks for a network, pick the one that gives the Jetson internet. This choice is only for the first-time setup. Our setup replaces it later.
+9. Proceed with the first-time setup wizard. **If you press Cancel at any point, reboot the Jetson and start the first-time setup over.**
+10. Set the username to `f1`, and record the password you enter.
+11. When the wizard asks for a network, pick the one that gives the Jetson internet if possible. This choice is only for the first-time setup. Our setup replaces it later.
     - **Wi-Fi:** select `wlP1p1s0`.
-    - **Your laptop's internet:** connect the USB-C cable and [share your laptop's internet](#share-internet-from-your-laptop-or-phone) with the Jetson. Then select `usb0`, or `usb1` if your laptop uses NCM (as a Mac does).
-    - **No internet:** select any connection (such as `ethernet`), wait for it to check for a connection, then choose to skip the network configuration. <!-- TODO: the exact name of the skip option -->
-
-    If the automatic configuration fails, choose *Configure network manually*. If you gave your laptop's interface to the Jetson the address `192.168.90.1/24`, enter:
-    - IP address: `192.168.90.2` (or any other number from 2 to 254)
-    - Netmask: `255.255.255.0`
-    - Gateway: `192.168.90.1`
-    - Name server addresses: `8.8.8.8`
+    - **Wired ethernet:**: select `enP8p1s0`. 
+    - **Your laptop's internet:** connect the USB-C cable and [share your laptop's internet](#share-internet-from-your-laptop-or-phone) with the Jetson. Then select `usb0`.
+   
+     If the automatic configuration fails, choose *Configure network manually*. If you gave your laptop's interface to the Jetson the address `192.168.90.1/24`, enter:
+     - IP address: `192.168.90.2` (or any other number from 2 to 254)
+     - Netmask: `255.255.255.0`
+     - Gateway: `192.168.90.1`
+     - Name server addresses: `8.8.8.8`
+    - **No internet:** select any connection (such as `enP8p1s0`), wait for it to check for a connection, then choose to skip the network configuration.
 
     Note that if the Jetson can reach your laptop but not the internet, the wizard carries on anyway, and finishes the setup offline.
-11. When you are presented with a login prompt, the install is complete. Continue on to configuring the system.
+
+11. Set the hostname to a unique name for the car (no spaces or punctuation). Leave the domain name blank. 
+12. When you are presented with a login prompt, the install is complete. Continue on to configuring the system.
 
 ### Configure the system
 
@@ -84,7 +88,7 @@ The following steps will assume you gave the car the hostname `vader`; substitut
    
    The setup will offer to pair a controller. If you don't have one now, press `n` at the prompt. Run `setup-controller` on the Jetson at any time to do it later (see [Change the controller](#change-the-controller)).
    
-   At the end, setup prompts you to reboot the car. Press `y`. When the car starts back up, it will join the Wi-Fi network from `config`.
+   At the end, setup says the changes apply after a reboot. Reboot the car with `ssh f1@vader sudo reboot`. When the car starts back up, it will join the Wi-Fi network from `config`.
 
 To update the configuration later, just edit `config` and then re-run `remote-setup.sh` (see [Change other settings](#change-other-settings)).
 
