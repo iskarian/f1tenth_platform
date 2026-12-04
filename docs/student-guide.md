@@ -119,6 +119,7 @@ The starter comes with:
 - `car/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
 - `car/deploy.sh`: sends the lab to the car. `pixi run deploy` and `pixi run drive` run it.
 - `rviz/lab.rviz`: the lab's RViz layout, which `pixi run rviz` opens.
+- `deps/particle_filter/pixi.toml`: particle_filter, for labs that use it (see [Use a ROS package from git](#use-a-ros-package-from-git)).
 - `.gitignore`: keeps `.pixi/` and `.pack/` out of git (and off the car).
 
 `pixi.toml` has a task, `go`, which launches your package:
@@ -144,7 +145,7 @@ A pixi shell that is already open doesn't see your changes. Run `pixi install` i
 
 ### Start a lab without a starter
 
-If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pack.sh`, `car/deploy.sh`, and the simulator's RViz layout as `rviz/lab.rviz`.
+If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pack.sh`, `car/deploy.sh`, the simulator's RViz layout as `rviz/lab.rviz`, and `deps/particle_filter/pixi.toml` for labs that use particle_filter.
 
 1. Install `f1` once:
    
@@ -165,7 +166,7 @@ If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pac
 
 3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs). `f1 init` also writes placeholder team settings (`team1`, `vader.local`, `1`), which you set in step 3 of Start a lab.
 
-4. Commit `pixi.toml`, `car/`, `rviz/` and `.gitignore` with your lab.
+4. Commit `pixi.toml`, `car/`, `deps/`, `rviz/` and `.gitignore` with your lab.
 
 Then continue from step 2 of [Start a lab](#start-a-lab).
 
@@ -363,7 +364,13 @@ pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack
 
 Some labs use a ROS package that isn't on the package channels, such as [particle_filter](https://github.com/f1tenth/particle_filter). You don't clone it. pixi builds it from git, for your laptop and for the car.
 
-Your lab's starter may already have this. If not, make a small package for it in your lab, at `deps/particle_filter/pixi.toml`:
+For particle_filter, `f1 init` already wrote the package for it, `deps/particle_filter/pixi.toml`. To use it, uncomment this line in `[dependencies]` in `pixi.toml`, then run `pixi install`:
+
+```toml
+ros2-particle-filter = { path = "deps/particle_filter" }
+```
+
+If your lab doesn't have `deps/particle_filter/pixi.toml`, make it:
 
 ```toml
 [package.build]
@@ -395,19 +402,13 @@ cuda-nvcc_linux-aarch64 = "13.*"
 cuda-cudart = "13.*"
 ```
 
-Then add it to `[dependencies]` in `pixi.toml`:
-
-```toml
-ros2-particle-filter = { path = "deps/particle_filter" }
-```
-
-And add `deps/**` to the `inputs` of the `pack` task, so it packs again when the wrapper changes:
+Then add the line above to `[dependencies]`, and add `deps/**` to the `inputs` of the `pack` task, so it packs again when the wrapper changes:
 
 ```toml
 pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "my_pkg/**", "deps/**"], outputs = [".pack/env/**"] }
 ```
 
-The name must be `ros2-` and the package's name, with `-` instead of `_`. Put it in `[dependencies]`, not in a feature, so the car gets it too.
+For another package from git, the name must be `ros2-` and the package's name, with `-` instead of `_`. Put it in `[dependencies]`, not in a feature, so the car gets it too.
 
 Note that your own `package.xml` must not list it (no `<depend>particle_filter</depend>`). pixi would look for a `ros-jazzy-particle-filter` package, which doesn't exist, and the build fails.
 

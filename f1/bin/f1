@@ -15,9 +15,9 @@ usage() {
     cat <<'EOF'
 usage: f1 init [PKG]
 
-  init [PKG]     Write pixi.toml, car/pack.sh, car/deploy.sh and
-                 rviz/lab.rviz for the package in PKG (or the first
-                 */package.xml).
+  init [PKG]     Write pixi.toml, car/pack.sh, car/deploy.sh,
+                 deps/particle_filter/pixi.toml and rviz/lab.rviz for the
+                 package in PKG (or the first */package.xml).
 EOF
 }
 
@@ -45,6 +45,9 @@ cmd_init() {
     for d in .pixi/ .pack/; do
         grep -qxF "$d" .gitignore 2>/dev/null || echo "$d" >>.gitignore
     done
+    # particle_filter, for labs that uncomment it in pixi.toml
+    [ -e deps/particle_filter/pixi.toml ] ||
+        install -Dm644 "$SHARE/particle_filter.toml" deps/particle_filter/pixi.toml
     if [ ! -e rviz/lab.rviz ]; then
         mkdir -p rviz
         if curl -fsSL -o rviz/lab.rviz.part "$RVIZ_URL"; then
@@ -54,7 +57,7 @@ cmd_init() {
             printf "Couldn't download the RViz layout. Save it as rviz/lab.rviz from %s\n" "$RVIZ_URL" >&2
         fi
     fi
-    echo "Wrote pixi.toml, car/ and rviz/ for $name. Run pixi install, then commit pixi.toml, pixi.lock, car/, rviz/ and .gitignore."
+    echo "Wrote pixi.toml, car/, deps/ and rviz/ for $name. Run pixi install, then commit pixi.toml, pixi.lock, car/, deps/, rviz/ and .gitignore."
 }
 
 case "${1:-}" in

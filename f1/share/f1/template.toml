@@ -11,6 +11,7 @@ platforms = ["linux-64", "linux-aarch64"]
 
 [dependencies]
 @CONDA@ = { path = "@DIR@/package.xml" }
+# ros2-particle-filter = { path = "deps/particle_filter" }  # Uncomment to use particle_filter.
 
 # Your team's settings. Your TA gives you all three. pixi sets them in
 # pixi shell and pixi run.
@@ -22,7 +23,7 @@ ROS_DOMAIN_ID = "1"
 [tasks]
 # Packs the lab for the car into .pack/env. See car/pack.sh. pixi skips it when
 # none of the inputs changed. If you add a package, add its directory here.
-pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "@DIR@/**"], outputs = [".pack/env/**"] }
+pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "@DIR@/**", "deps/**"], outputs = [".pack/env/**"] }
 # Sends the lab to $TEAM@$CAR, packing it first if it changed. See
 # car/deploy.sh.
 deploy = { cmd = "bash car/deploy.sh", depends-on = ["pack"] }

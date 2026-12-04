@@ -10,6 +10,7 @@ build:
     - install -Dm644 -t $PREFIX/share/f1 share/f1/template.toml
     - install -Dm644 -t $PREFIX/share/f1 share/f1/pack.sh
     - install -Dm644 -t $PREFIX/share/f1 share/f1/deploy.sh
+    - install -Dm644 -t $PREFIX/share/f1 share/f1/particle_filter.toml
 requirements:
   run:
     - bash

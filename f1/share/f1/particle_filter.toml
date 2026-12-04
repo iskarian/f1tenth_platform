@@ -1,0 +1,30 @@
+# particle_filter from upstream git, built by pixi for the laptop and the car.
+# The lab uses it once the ros2-particle-filter line in its pixi.toml is
+# uncommented. See "Use a ROS package from git" in the student guide.
+[package.build]
+backend = { name = "pixi-build-ros", version = "*" }
+
+[package.build.source]
+git = "https://github.com/f1tenth/particle_filter.git"
+branch = "jazzy-rmgpu"
+
+[package.build.config]
+distro = "jazzy"
+# rosdep keys that pixi doesn't know yet
+extra-package-mappings = [
+  { cython3 = { conda = ["cython"] } },
+  { python3-dev = { conda = ["python"] } },
+]
+
+# range_libc's CMakeLists.txt adds -march=native, which the car's compiler
+# rejects when it builds on your laptop. The last -march wins. CUDAARCHS is
+# the car's GPU (Orin).
+[package.build.target.linux-aarch64.config]
+env = { CXXFLAGS = "-march=armv8.2-a", CUDAARCHS = "87" }
+
+# CUDA for the car's GPU (range_method rmgpu). The cars have CUDA 13.
+[package.target.linux-aarch64.build-dependencies]
+cuda-nvcc_linux-aarch64 = "13.*"
+
+[package.target.linux-aarch64.run-dependencies]
+cuda-cudart = "13.*"
