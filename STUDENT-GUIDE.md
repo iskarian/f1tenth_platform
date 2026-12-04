@@ -131,7 +131,7 @@ You don't run `colcon build`, and you don't source `install/setup.bash`. Each of
 ros-jazzy-my-pkg = { path = "my_pkg/package.xml" }
 ```
 
-So pixi builds it with the ROS build tools and installs it into the lab's environment, like any other package. `pixi run` and `pixi shell` rebuild it first when its files have changed, and a pixi shell has already set up everything `setup.bash` would. The car gets the same build, made for its processor. If the build fails, pixi prints the error and stops; fix it and run the command again.
+So pixi builds it with the ROS build tools and installs it into the lab's environment, like any other package. `pixi run` and `pixi shell` rebuild it first when its files have changed, and a pixi shell has already set up everything `setup.bash` would. The car gets the same build, made for its processor. If the build fails, pixi prints the error and stops. Fix it and run the command again. Note that a syntax error in a Python file can show up last as a missing `.pyc` file (`... listed in $RATTLER_BUILD_PACKAGE_FILES does not exist`). The real `SyntaxError` is further up in the output.
 
 A pixi shell that is already open doesn't see your changes. Run `pixi install` in it, or use `pixi run go`, which rebuilds first.
 
