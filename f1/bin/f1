@@ -6,6 +6,8 @@
 set -euo pipefail
 
 SHARE=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../share/f1
+# The simulator's RViz layout, which pixi run rviz opens as rviz/lab.rviz
+RVIZ_URL=https://raw.githubusercontent.com/f1tenth/f1tenth_gym_ros/dev-jazzy/config/rviz/gym_bridge.rviz
 
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
 
@@ -13,8 +15,9 @@ usage() {
     cat <<'EOF'
 usage: f1 init [PKG]
 
-  init [PKG]     Write pixi.toml, car/pack.sh and car/deploy.sh for the
-                 package in PKG (or the first */package.xml).
+  init [PKG]     Write pixi.toml, car/pack.sh, car/deploy.sh and
+                 rviz/lab.rviz for the package in PKG (or the first
+                 */package.xml).
 EOF
 }
 
@@ -42,7 +45,16 @@ cmd_init() {
     for d in .pixi/ .pack/; do
         grep -qxF "$d" .gitignore 2>/dev/null || echo "$d" >>.gitignore
     done
-    echo "Wrote pixi.toml and car/ for $name. Run pixi install, then commit pixi.toml, pixi.lock, car/ and .gitignore."
+    if [ ! -e rviz/lab.rviz ]; then
+        mkdir -p rviz
+        if curl -fsSL -o rviz/lab.rviz.part "$RVIZ_URL"; then
+            mv rviz/lab.rviz.part rviz/lab.rviz
+        else
+            rm -f rviz/lab.rviz.part
+            printf "Couldn't download the RViz layout. Save it as rviz/lab.rviz from %s\n" "$RVIZ_URL" >&2
+        fi
+    fi
+    echo "Wrote pixi.toml, car/ and rviz/ for $name. Run pixi install, then commit pixi.toml, pixi.lock, car/, rviz/ and .gitignore."
 }
 
 case "${1:-}" in

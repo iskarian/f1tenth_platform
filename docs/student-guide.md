@@ -118,6 +118,7 @@ The starter comes with:
 - `pixi.toml`: the lab's environment and tasks, for your laptop and the car.
 - `car/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
 - `car/deploy.sh`: sends the lab to the car. `pixi run deploy` and `pixi run drive` run it.
+- `rviz/lab.rviz`: the lab's RViz layout, which `pixi run rviz` opens.
 - `.gitignore`: keeps `.pixi/` and `.pack/` out of git (and off the car).
 
 `pixi.toml` has a task, `go`, which launches your package:
@@ -143,7 +144,7 @@ A pixi shell that is already open doesn't see your changes. Run `pixi install` i
 
 ### Start a lab without a starter
 
-If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pack.sh` and `car/deploy.sh`.
+If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pack.sh`, `car/deploy.sh`, and the simulator's RViz layout as `rviz/lab.rviz`.
 
 1. Install `f1` once:
    
@@ -164,7 +165,7 @@ If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pac
 
 3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs). `f1 init` also writes placeholder team settings (`team1`, `vader.local`, `1`), which you set in step 3 of Start a lab.
 
-4. Commit `pixi.toml`, `car/` and `.gitignore` with your lab.
+4. Commit `pixi.toml`, `car/`, `rviz/` and `.gitignore` with your lab.
 
 Then continue from step 2 of [Start a lab](#start-a-lab).
 
@@ -205,7 +206,7 @@ Start RViz:
 pixi run rviz
 ```
 
-It starts in the background, so you can keep using the terminal, and it keeps running after you close it. It opens the lab's `.rviz` file if the lab has one. To save your layout, use *File* → *Save Config As* in RViz, save it in the lab (for example `rviz/lab.rviz`), and commit it. If RViz doesn't appear, its output is in `.pixi/rviz.log`.
+It starts in the background, so you can keep using the terminal, and it keeps running after you close it. It opens the lab's layout, `rviz/lab.rviz`. **Remember to save your changes to the layout when you make them** (*File* → *Save Config*), and commit them with your lab. If RViz doesn't appear, its output is in `.pixi/rviz.log`.
 
 <!-- TODO f1:
 Run it in the simulator:
@@ -233,9 +234,11 @@ Your laptop must be on the same Wi-Fi network as the car. Run these in the lab d
    
    The first time, it sends about 300 MB. After that, it only sends what changed. **Packing needs internet on your laptop**, the first time and whenever your lab changes.
 
-2. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](../README.md#driving-controls).
+2. Turn on the controller: press the PS button until its light comes on. It's connected to the car when the light stops flashing and stays solid.
 
-3. When you're done, press Ctrl-C. This stops your nodes and the stack, and frees the car for other teams. Losing the connection does the same.
+3. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](../README.md#driving-controls).
+
+4. When you're done, press Ctrl-C. This stops your nodes and the stack, and frees the car for other teams. Losing the connection does the same.
 
 To send your lab without running it, use `pixi run deploy`.
 

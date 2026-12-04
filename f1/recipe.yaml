@@ -13,3 +13,4 @@ build:
 requirements:
   run:
     - bash
+    - curl

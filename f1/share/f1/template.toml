@@ -43,9 +43,9 @@ f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev 
 f1tenth-gym = { git = "https://github.com/f1tenth/f1tenth_gym.git", rev = "dev-jax" }
 
 [feature.sim.tasks]
-# Starts RViz in the background, with the lab's first .rviz file if it has
-# one. Its output goes to .pixi/rviz.log.
-rviz = "bash -c 'cfg=$(git ls-files -co --exclude-standard \"*.rviz\" | head -n 1); setsid -f rviz2 ${cfg:+-d \"$cfg\"} >.pixi/rviz.log 2>&1'"
+# Starts RViz in the background with the lab's layout. Its output goes to
+# .pixi/rviz.log.
+rviz = "setsid -f rviz2 -d rviz/lab.rviz &>.pixi/rviz.log"
 
 # On the car. Your laptop has it too, so go runs your code with the same
 # packages as the car.
