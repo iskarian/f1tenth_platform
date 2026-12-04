@@ -56,11 +56,9 @@ install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 # ---- Team accounts -----------------------------------------------------
 # student holds this car's TEAMS accounts. New ones get an expired
 # DEFAULT_TEAM_PASS. Each gets /etc/f1tenth/ros-env/USER with its ROS_DOMAIN_ID,
-# owned by root so the team can't change it. f1tenth-gate.sh refuses team
-# accounts an interactive shell, so they go through f1.
+# owned by root so the team can't change it.
 CAR=$(hostname)
-install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh \
-    "${SCRIPT_DIR}"/conf/profile.d/f1tenth-gate.sh
+install -m 644 -t /etc/profile.d "${SCRIPT_DIR}"/conf/profile.d/ros-env.sh
 ROS_ENV_DIR=/etc/f1tenth/ros-env
 rm -rf "$ROS_ENV_DIR"
 install -d -m 755 "$ROS_ENV_DIR"
@@ -91,9 +89,10 @@ systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
 install -D -m 644 -t /etc/ssh/sshd_config.d "${SCRIPT_DIR}"/conf/sshd_config.d/f1tenth.conf
 sshd -t
 systemctl reload ssh
-# Remove the takeover from older setups. Restarting the car replaces it.
+# Remove the takeover and the shell gate from older setups. Restarting the
+# car replaces the takeover.
 rm -f /usr/local/sbin/f1tenth-takeover /etc/sudoers.d/f1tenth-takeover \
-    /etc/systemd/logind.conf.d/f1tenth.conf
+    /etc/systemd/logind.conf.d/f1tenth.conf /etc/profile.d/f1tenth-gate.sh
 # pixi run deploy (and f1 ready) send a team's environment as a pixi-pack
 # directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
