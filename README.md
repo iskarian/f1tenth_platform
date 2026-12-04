@@ -405,6 +405,13 @@ Check it with `ls /dev/input` and `evtest` (see [Controller doesn't work](#contr
 
 ### How the stack is set up for students
 
+- The car stack is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by all teams. `f1-stack` runs it.
+- Each team account has `/etc/f1tenth/ros-env/TEAM`, which sets its `ROS_DOMAIN_ID`. It's owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` and `f1-run` read it directly.
+- **`ssh car 'cmd'` is not a login shell, so it does not set `ROS_DOMAIN_ID`.** Commands run through `f1-run` get it.
+- `pixi run deploy` sends a team's lab to `~/f1` on the car. `~/f1/pack` is the packed environment, `~/f1/env` and `~/f1/activate.sh` are the unpacked one (only unpacked again when the pack changed), and `~/f1/lab` is the lab's files as git sees them (replaced on every deploy).
+- `pixi run drive` runs `ssh -tt TEAM@CAR f1-run COMMAND`. `f1-run` takes `/run/lock/f1tenth.lock` (which setup makes at each boot), starts `f1-stack`, waits 5 seconds, then runs `COMMAND` in `~/f1/lab` with the team's environment. Ctrl-C stops both and frees the car. A dropped connection does the same within about a minute, since an sshd drop-in closes dead sessions.
+- To clear what a team sent, remove `~TEAM/f1` as the admin account. Their next deploy sends it all again.
+
 <!-- TODO f1:
 - The car stack is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by all teams. `f1-stack` runs it.
 - Each team account has `/etc/f1tenth/ros-env/TEAM`, which sets its `ROS_DOMAIN_ID`. It's owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` reads it directly.
