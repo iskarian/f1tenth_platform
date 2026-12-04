@@ -498,14 +498,37 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
    ```shell
    pixi install
    git add pixi.lock
+   git commit -m "Add pixi.lock"
    ```
+   
+   `pixi.lock` records the exact version of every package in the lab's environment. With it committed, your teammates and the car get the same packages you tested with. Without it, `pixi install` may pick newer versions, and code that worked yesterday can break.
+
+3. Set your team's settings in `pixi.toml`, under `[activation.env]`. Your TA gives you all three:
+   
+   ```toml
+   [activation.env]
+   TEAM = "team1"
+   CAR = "vader.local"
+   ROS_DOMAIN_ID = "1"
+   ```
+   
+   Commit them with the lab, so your teammates get them too. To use another car, change `CAR`.
+
+4. Open a pixi shell:
+   
+   ```shell
+   pixi shell
+   ```
+   
+   This activates the lab's environment in your terminal, so `ros2`, `rviz2` and your packages are on your `PATH`, and your team's settings are set. The rest of this guide runs commands in a pixi shell. Type `exit` to leave it.
+   
+   You can also run any command in a one-time pixi shell with `pixi run`, for example `pixi run rviz2`. Each new terminal needs its own `pixi shell` (or `pixi run`).
 
 The starter comes with:
 
 - `pixi.toml`: the lab's environment and tasks, for your laptop and the car.
 - `car/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
 - `car/deploy.sh`: sends the lab to the car. `pixi run deploy` and `pixi run drive` run it.
-
 `pixi.toml` has a task, `go`, which launches your package:
 
 ```toml
@@ -528,23 +551,21 @@ Edit it to run what you need.
 
 ## Run your first project locally
 
-Each terminal you use with the simulator needs this first, in the lab directory:
+Start the simulator, in a pixi shell:
 
 ```shell
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 launch f1tenth_gym_ros gym_bridge_launch.py
 ```
 
-It keeps the simulator's topics on your laptop, so you won't see other teams' robots (or drive them).
-
-Start the simulator:
+The simulator opens Foxglove in your browser to visualize your robot! To start it without opening Foxglove, for example to use RViz instead, add `open_foxglove:=False`:
 
 ```shell
-pixi run ros2 launch f1tenth_gym_ros gym_bridge_launch.py
+ros2 launch f1tenth_gym_ros gym_bridge_launch.py open_foxglove:=False
 ```
 
-The simulator opens Foxglove in your browser to visualize your robot!
+Your team's `ROS_DOMAIN_ID` keeps your topics apart from other teams', so you won't see their robots (or drive them). Note that the simulator and your car share it, so don't run both at once.
 
-Then start your nodes, in another terminal:
+Then start your nodes, in another pixi shell:
 
 ```shell
 pixi run go
@@ -556,10 +577,10 @@ Anything after `pixi run go` is added to the end of the `go` task, so you can ch
 pixi run go speed:=2.0
 ```
 
-Run RViz, in another terminal:
+Run RViz, in another pixi shell:
 
 ```shell
-pixi run rviz2
+rviz2
 ```
 
 <!-- TODO f1:
@@ -576,12 +597,12 @@ Anything after `f1 sim` is added to the end of the `go` task (`f1 sim speed:=2.0
 
 ## How to run on the car
 
-Your laptop must be on the same Wi-Fi network as the car. Run these in the lab directory.
+Your laptop must be on the same Wi-Fi network as the car. Run these in the lab directory. They use the car and team account from `pixi.toml`.
 
 1. Send your lab to the car, and run it:
    
    ```shell
-   pixi run drive team1@vader.local
+   pixi run drive
    ```
    
    This sends your lab to the car if it changed, then runs the car's stack (the drivers for the motor, steering, lidar, and controller). After 5 seconds, it starts your launch file. Both run in this terminal, and their output is mixed together.
@@ -592,7 +613,7 @@ Your laptop must be on the same Wi-Fi network as the car. Run these in the lab d
 
 3. When you're done, press Ctrl-C. This stops your nodes and the stack, and frees the car for other teams. Losing the connection does the same.
 
-To send your lab without running it, use `pixi run deploy team1@vader.local`.
+To send your lab without running it, use `pixi run deploy`.
 
 - **Sending your lab replaces what your team had on the car.** Each team has one place on the car, and the last one sent wins, from any lab and any teammate.
 - Commands on the car run in `f1/lab`, so relative paths like `config/fast.yaml` work the same as on your laptop. The car gets every file git sees (tracked files, and new files that aren't ignored).
@@ -629,16 +650,17 @@ If they have run no `f1` command for 2 minutes, `f1` offers to take the car from
 
 ### Seeing your robot
 
-To see the car's topics on your laptop (RViz, Foxglove, or `ros2 topic`), set your team's `ROS_DOMAIN_ID` first. Your TA gives it to you. Use a new terminal, without `ROS_AUTOMATIC_DISCOVERY_RANGE` from the simulator.
+While your nodes run on the car, you can see its topics on your laptop with RViz, Foxglove, or `ros2 topic`. A pixi shell already has your team's `ROS_DOMAIN_ID` from `pixi.toml`, so run, in a pixi shell:
 
 ```shell
-export ROS_DOMAIN_ID=N
-pixi run rviz2
+rviz2
 ```
+
+<!-- TODO: RViz over the network failed in the 2026-12-04 test (TESTING-SETUP.md): the car's traffic never reached the laptop (multicast and unicast from the car were dropped, laptop to car worked). Likely the laptop's firewall. Find out what students must open, and say it here. In the simulator, RViz works with ROS_DOMAIN_ID set, with LOCALHOST, and with nothing. A bare rviz2 opens an empty config; consider documenting -d with f1tenth_gym_ros's gym_bridge.rviz. -->
 
 ## Extras
 
-All the commands, run in the lab directory:
+All the commands, run in the lab directory. In a pixi shell, you can leave out `pixi run` for everything but the tasks (`go`, `pack`, `deploy`, and `drive`).
 
 | Command                                                     | What it does                                  |
 | ----------------------------------------------------------- | --------------------------------------------- |
@@ -646,8 +668,10 @@ All the commands, run in the lab directory:
 | `pixi run ros2 launch f1tenth_gym_ros gym_bridge_launch.py` | Start the simulator.                          |
 | `pixi run go [ARG]...`                                      | Start the `go` task on your laptop.           |
 | `pixi run pack`                                             | Pack the lab for the car into `.pack/env`.    |
-| `pixi run deploy TEAM@CAR`                                  | Pack the lab if it changed, and send it.      |
-| `pixi run drive TEAM@CAR`                                   | Deploy, then run the stack and your nodes.    |
+| `pixi shell`                                                | Activate the lab's environment.               |
+| `pixi run COMMAND`                                          | Run `COMMAND` in a one-time pixi shell.       |
+| `pixi run deploy`                                           | Pack the lab if it changed, and send it.      |
+| `pixi run drive`                                            | Deploy, then run the stack and your nodes.    |
 | `ssh -tt TEAM@CAR f1-run COMMAND`                           | Run the stack and `COMMAND` on the car.       |
 
 <!-- TODO f1:
@@ -673,7 +697,7 @@ go = "ros2 launch my_pkg launch.py ttc_thresh:=0.3"
 The `drive` task runs its own command on the car. Edit it to match:
 
 ```toml
-drive = { cmd = "ssh -tt {{ car }} f1-run ros2 launch my_pkg launch.py ttc_thresh:=0.3", ... }
+drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch my_pkg launch.py ttc_thresh:=0.3", depends-on = ["deploy"] }
 ```
 
 <!-- TODO f1: Note that `go` must be a plain command. It can't use pixi's task arguments (`{{ arg }}`), since the car has no pixi. -->
