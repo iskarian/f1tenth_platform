@@ -80,6 +80,8 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
    
    <!-- TODO: the starter repos don't exist yet. Put a real URL here once they do. -->
 
+   If the starter has no `pixi.toml`, set it up with `f1 init` first (see [Start a lab without a starter](#start-a-lab-without-a-starter)), then continue here.
+
 2. Install the environment, then commit `pixi.lock` with your lab:
    
    ```shell
