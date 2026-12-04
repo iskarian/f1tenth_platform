@@ -220,9 +220,9 @@ To update the defaults, change them, push, update the `STACK_REPO` and/or `STACK
 
 ### Free a car
 
-A team's stack stops when they press Ctrl-C, or when their connection drops. If a car stays taken, restart it.
+A team's stack stops when they press Ctrl-C, or within about a minute of their connection dropping. **If a car stays taken, or anything is left running on it, restart the car.** That is the fix for any leftover process.
 
-<!-- TODO f1: A team's stack stops on its own 10 minutes after their last `f1` command, or when they run `f1 stop-all`. Another team can take the car once the holder has been idle for 2 minutes (see [Sharing a car](#sharing-a-car)). -->
+<!-- TODO f1: A team's stack stops on its own 10 minutes after their last `f1` command, or when they run `f1 stop-all`. If a car stays taken, restart it. -->
 
 ## How do I...
 
@@ -283,8 +283,6 @@ Setup installs these on every car:
 - `wifi-connect`: joins a Wi-Fi network until reboot. See [Change the Wi-Fi network](#change-the-wi-fi-network).
 - `setup-controller`: pairs a PS4/PS5 controller. See [Change the controller](#change-the-controller).
 - `pixi-unpack`: unpacks the environments that students send.
-<!-- TODO f1: - `f1-takeover`: stops an idle team's stack that they left running. Teams run it on the car in their `ssh` session. -->
-
 ## Troubleshooting
 
 ### Controller doesn't work
@@ -408,7 +406,7 @@ Check it with `ls /dev/input` and `evtest` (see [Controller doesn't work](#contr
 - Team accounts get no interactive shell. `/etc/profile.d/f1tenth-gate.sh` logs them out and tells them to use `f1`. Commands over ssh still work, which is how `f1` runs. (A student can get around it with `ssh -t car bash`. It only guards against accidents.)
 - `f1 ready` sends a team's lab environment to `~/f1` on the car and unpacks it with `pixi-unpack`. It replaces the last one.
 - The team's stack and nodes run under process-compose, as the systemd user service `f1.service`. It holds `/run/lock/f1tenth.lock`, which setup makes at each boot.
-- A logind drop-in sets `UserStopDelaySec=10min`, so a team's service stops 10 minutes after their last ssh session closes.
+- A logind drop-in sets `UserStopDelaySec=10min`, so a team's service stops 10 minutes after their last ssh session closes. (It is on the `f1` branch, not main.)
 -->
 
 # Student guide
@@ -537,6 +535,21 @@ go = "ros2 launch my_pkg launch.py"
 
 Edit it to run what you need.
 
+### pixi builds your packages
+
+You don't run `colcon build`, and you don't source `install/setup.bash`. Each of your packages is listed in `pixi.toml` by its `package.xml`:
+
+```toml
+[dependencies]
+ros-jazzy-my-pkg = { path = "my_pkg/package.xml" }
+```
+
+So pixi builds it with the ROS build tools and installs it into the lab's environment, like any other package. `pixi run` and `pixi shell` rebuild it first when its files have changed, and a pixi shell has already set up everything `setup.bash` would. The car gets the same build, made for its processor. If the build fails, pixi prints the error and stops; fix it and run the command again.
+
+A pixi shell that is already open doesn't see your changes. Run `pixi install` in it, or use `pixi run go`, which rebuilds first.
+
+<!-- TODO: untested: that pixi run and pixi shell rebuild a path package after an edit, and that an open pixi shell needs pixi install. -->
+
 <!-- TODO f1:
 2. Write the lab's `pixi.toml`:
 
@@ -638,14 +651,12 @@ Note that you can't open a shell on the car. Run each command through `ssh`, or 
 
 ### Sharing a car
 
-One team uses a car at a time. If another team is using the car, `pixi run drive` tells you and stops. Try again when they're done, or use another car.
-
-<!-- TODO: f1-run holds the lock on a file descriptor, so f1tenth-takeover (which looks for f1's flock process) can't stop it. Teams free the car with Ctrl-C. -->
+One team uses a car at a time. If another team is using the car, `pixi run drive` tells you and stops. Try again when they're done, or use another car. If nobody is using it and it stays taken, ask a TA to restart it.
 
 <!-- TODO f1:
 If another team has it, `f1` tells you who.
 
-If they have run no `f1` command for 2 minutes, `f1` offers to take the car from them. **Taking it stops their stack and nodes right away.** Only do it if you're sure they've left. You must type `TAKE` to confirm. If taking the car doesn't work, ask a TA to restart it.
+If they've left and it stays taken, ask a TA to restart it.
 -->
 
 ### Seeing your robot
@@ -656,7 +667,9 @@ While your nodes run on the car, you can see its topics on your laptop with RViz
 rviz2
 ```
 
-<!-- TODO: RViz over the network failed in the 2026-12-04 test (TESTING-SETUP.md): the car's traffic never reached the laptop (multicast and unicast from the car were dropped, laptop to car worked). Likely the laptop's firewall. Find out what students must open, and say it here. In the simulator, RViz works with ROS_DOMAIN_ID set, with LOCALHOST, and with nothing. A bare rviz2 opens an empty config; consider documenting -d with f1tenth_gym_ros's gym_bridge.rviz. -->
+If you see no topics from the car, check your laptop's firewall. ROS 2 needs the car's UDP traffic, including multicast, to reach your laptop.
+
+<!-- TODO: A bare rviz2 opens an empty config. Consider documenting -d with f1tenth_gym_ros's gym_bridge.rviz. Tested 2026-12-04 (TESTING-SETUP.md): the laptop saw all of the car's nodes and topics with the same ROS_DOMAIN_ID once its firewall allowed the car's traffic. -->
 
 ## Extras
 
@@ -726,13 +739,63 @@ pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack
 
 ### Give the simulator a config file
 
-Give the launch file a config file, a map, or both:
+Give the launch file a config file, a map, or both, with absolute paths. A relative path is read from inside the simulator's package, not your lab. `$PWD` makes the path absolute:
 
 ```shell
-pixi run ros2 launch f1tenth_gym_ros gym_bridge_launch.py config:=config/sim.yaml map_path:=/absolute/path/to/map.yaml
+ros2 launch f1tenth_gym_ros gym_bridge_launch.py config:=$PWD/config/sim.yaml map_path:=$PWD/maps/my_map.yaml
 ```
 
-<!-- TODO: untested. Check the config:= file format, and whether map_path still has to be absolute. -->
+- Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout.
+- Keep the map's yaml, its image and any csv files it names in one directory.
+- Turn off Foxglove with `open_foxglove:=False` on the command line. The simulator ignores that setting in your own config.
+
+### Give your nodes a config file
+
+Keep your nodes' parameters in a file in your lab, such as `config/params.yaml`, and commit it. `pixi run deploy` sends every file git sees to the car, and commands on the car run in `f1/lab`. Tasks on your laptop run in the lab directory. So the same relative path works in both places.
+
+The file uses the usual ROS parameter layout, with your node's name at the top:
+
+```yaml
+safety_node:
+  ros__parameters:
+    ttc_thresh: 0.3
+```
+
+Let your launch file take the file as an argument:
+
+```python
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument("params", default_value="config/params.yaml"),
+        Node(
+            package="my_pkg",
+            executable="safety_node",
+            parameters=[LaunchConfiguration("params")],
+        ),
+    ])
+```
+
+Then pick a file when you run it, on your laptop or in the `drive` task:
+
+```shell
+pixi run go params:=config/fast.yaml
+```
+
+To run one node without a launch file, give the file with `--ros-args`:
+
+```shell
+ros2 run my_pkg safety_node --ros-args --params-file config/params.yaml
+```
+
+A relative path is read from where the command runs, so run these from the lab directory.
+
+<!-- TODO: untested on the car: a relative params path from f1/lab. -->
 
 <!-- TODO f1:
 ### See the car's logs after you quit
