@@ -84,15 +84,16 @@ done
 
 # ---- Sharing the car ---------------------------------------------------
 # One team at a time. f1-run holds /run/lock/f1tenth.lock while a team
-# drives, and so does f1. With f1, a team's stack keeps running 10 minutes
-# after they log out, and a team can take the car from a team that has been
-# idle for 2 minutes.
+# drives. A dropped connection stops it within about a minute (the sshd
+# drop-in). Anything left running is fixed by restarting the car.
 install -m 644 -t /etc/tmpfiles.d "${SCRIPT_DIR}"/conf/tmpfiles.d/f1tenth.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
-install -D -m 644 -t /etc/systemd/logind.conf.d "${SCRIPT_DIR}"/conf/logind.conf.d/f1tenth.conf
-systemctl reload systemd-logind
-install -m 755 -t /usr/local/sbin "${SCRIPT_DIR}"/sbin/f1tenth-takeover
-install -m 440 -t /etc/sudoers.d "${SCRIPT_DIR}"/conf/sudoers.d/f1tenth-takeover
+install -D -m 644 -t /etc/ssh/sshd_config.d "${SCRIPT_DIR}"/conf/sshd_config.d/f1tenth.conf
+sshd -t
+systemctl reload ssh
+# Remove the takeover from older setups. Restarting the car replaces it.
+rm -f /usr/local/sbin/f1tenth-takeover /etc/sudoers.d/f1tenth-takeover \
+    /etc/systemd/logind.conf.d/f1tenth.conf
 # pixi run deploy (and f1 ready) send a team's environment as a pixi-pack
 # directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack

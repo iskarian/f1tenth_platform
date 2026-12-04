@@ -1,3 +1,0 @@
-# Automatically installed by f1tenth_setup
-# Teams can take the car from a team that has been idle for 2 minutes.
-%student ALL=(root) NOPASSWD: /usr/local/sbin/f1tenth-takeover ""

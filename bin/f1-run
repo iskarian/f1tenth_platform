@@ -32,23 +32,32 @@ exec 9<"$LOCK"
 flock -n 9 ||
     die "Another team is using the car. Try again when they're done, or use another car."
 
-# Ctrl-C already reaches both processes. On a dropped connection (SIGHUP) or a
-# SIGTERM, send SIGINT to the whole process group instead, since ros2 launch
-# only shuts down cleanly on SIGINT. The children ignore SIGHUP for the same
-# reason.
+# Stop both, and wait for them. ros2 launch only shuts down cleanly on SIGINT,
+# so on a dropped connection (SIGHUP) or a SIGTERM, send SIGINT to the whole
+# process group. Ctrl-C has already sent it. The children ignore SIGHUP for the
+# same reason. A node that ignores SIGINT would hold the car forever, so kill
+# whatever is left after 5 s. The killer closes the lock first, so it doesn't
+# hold the car itself.
+stack='' cmd=''
 stop() {
     trap '' INT TERM HUP
-    kill -INT 0 2>/dev/null || true
-    wait || true
+    [ "${1:-}" = sent ] || kill -INT 0 2>/dev/null || true
+    (exec 9<&-; sleep 5; kill -KILL 0) >/dev/null 2>&1 &
+    # shellcheck disable=SC2086 # either may be empty
+    wait $stack $cmd 2>/dev/null || true
+    kill $! 2>/dev/null || true
 }
-trap 'trap "" INT; wait || true; exit 130' INT
+trap 'stop sent; exit 130' INT
 trap 'stop; exit 129' HUP
 trap 'stop; exit 143' TERM
 
 # Line-buffer both, so their lines interleave cleanly
 export PYTHONUNBUFFERED=1
 (trap '' HUP; exec env --default-signal=INT stdbuf -oL -eL f1-stack) &
-sleep "$STACK_DELAY"
+stack=$!
+# In the background, so a signal doesn't wait for the sleep to end
+sleep "$STACK_DELAY" &
+wait $! || true
 
 ros_env=/etc/f1tenth/ros-env/$(id -un)
 (
@@ -61,6 +70,7 @@ ros_env=/etc/f1tenth/ros-env/$(id -un)
     trap '' HUP
     exec env --default-signal=INT stdbuf -oL -eL "$@"
 ) &
+cmd=$!
 
 # When either one ends, stop the other
 wait -n || true

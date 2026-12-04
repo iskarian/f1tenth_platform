@@ -14,7 +14,7 @@ if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
 fi
 
 if [ ! -f "$STACK_HOME/activate.sh" ]; then
-    echo "!! The stack isn't installed at $STACK_HOME. Ask a TA to run remote-setup.sh." >&2
+    echo "!! The stack isn't installed at $STACK_HOME. Ask a TA to re-run the setup." >&2
     exit 1
 fi
 
