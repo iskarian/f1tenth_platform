@@ -221,7 +221,7 @@ To send your lab without running it, use `pixi run deploy`.
 - Commands on the car run in `f1/lab`, so relative paths like `config/fast.yaml` work the same as on your laptop. The car gets every file git sees (tracked files, and new files that aren't ignored).
 - `drive` runs its own command on the car, not your `go` task. See [Change what `go` runs](#change-what-go-runs).
 
-Note that you can't open a shell on the car. Run each command through `ssh`, or with the tasks above. `car/deploy.sh` lists the commands it runs, if you want to run them by hand.
+`car/deploy.sh` lists the commands it runs, if you want to run them by hand.
 
 <!-- TODO: untested on a car: that a dropped connection stops both. f1-run turns SIGHUP into SIGINT, tested with fake processes only. -->
 
