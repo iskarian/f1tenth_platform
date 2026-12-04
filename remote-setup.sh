@@ -79,7 +79,7 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     user_seen[$t_user]=$entry
     [ "$t_car" != "$CAR" ] || car_teams=$((car_teams + 1))
 done
-[ "$car_teams" -gt 0 ] ||
+[ "$car_teams" -gt 0 ] || [ "${#user_seen[@]}" -eq 0 ] ||
     printf 'TEAMS has no accounts for %s. Check the spelling in config.\n' "$CAR"
 
 # ---- Find the car -----------------------------------------------------------
@@ -133,7 +133,7 @@ rm -rf "$PACK_DIR" && mkdir -p "$PACK_DIR"
 say "Building and packing the stack."
 # shellcheck disable=SC2046 # the paths have no spaces
 (cd "$STACK_SRC" && pixi publish -t linux-aarch64 --target-channel "$PACK_DIR/release" \
-    --path $(grep -o '[^"]*/package.xml' pixi.toml))
+    --path $(grep -o 'path = "[^"]*/package.xml"' pixi.toml | cut -d'"' -f2))
 sed -e 's/{ path = .* }/"*"/' -e 's/^platforms = .*/platforms = ["linux-aarch64"]/' \
     "$STACK_SRC/pixi.toml" >"$PACK_DIR/pixi.toml"
 cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
