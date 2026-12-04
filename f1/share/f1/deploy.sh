@@ -29,7 +29,7 @@ ssh "$car" 'mkdir -p f1/lab'
 #    pixi-unpack leaves a cache in f1/pack, so keep it, or every deploy
 #    would count as a change.
 changed=$(rsync -a --delete --filter='P cache/' --itemize-changes .pack/env/ "$car:f1/pack/" |
-    grep -E '^(>|\*deleting)' || true)
+    grep -E '^(<|>|\*deleting)' || true)
 # shellcheck disable=SC2029 # expands here on purpose
 ssh "$car" "if [ -n '${changed:+1}' ] || [ ! -f f1/activate.sh ]; then
     echo 'Unpacking the environment on the car...'
