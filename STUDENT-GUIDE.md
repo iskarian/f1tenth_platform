@@ -139,17 +139,33 @@ A pixi shell that is already open doesn't see your changes. Run `pixi install` i
 
 <!-- TODO: untested: that pixi run and pixi shell rebuild a path package after an edit, and that an open pixi shell needs pixi install. -->
 
-<!-- TODO f1:
-2. Write the lab's `pixi.toml`:
+### Start a lab without a starter
 
+If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pack.sh` and `car/deploy.sh`.
+
+1. Install `f1` once:
+   
    ```shell
+   pixi global install --git https://github.com/unlv-f1/f1tenth_setup --branch main --subdirectory f1 f1
+   ```
+   
+   To update it later, run `pixi global update f1`.
+
+2. Put your package in a directory of its own inside the lab, so its `package.xml` is at `my_pkg/package.xml`. Then, in the lab directory:
+   
+   ```shell
+   git init
    f1 init
    ```
+   
+   It uses the first `*/package.xml` it finds. If the lab has more than one package, name the one to run (`f1 init my_pkg`), then add the others by hand (see [Add another package of your own](#add-another-package-of-your-own)).
 
-   It uses the first `*/package.xml` it finds. If the lab has more than one package, name the one to run: `f1 init my_pkg`.
+3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs).
 
-`f1 sim` and `f1 go` both start the `go` task.
--->
+Then continue from step 2 of [Start a lab](#start-a-lab).
+
+<!-- TODO f1: `f1 sim` and `f1 go` both start the `go` task. -->
+
 
 ## Run your first project locally
 

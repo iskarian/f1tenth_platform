@@ -183,6 +183,12 @@ Each team has one account on one car and a unique `ROS_DOMAIN_ID` (0 to 100). Si
 
 **Add and remove team accounts only through `TEAMS`.** Setup deletes any student account that is no longer in `TEAMS`, including any you may create on the car manually.
 
+### Make a lab starter
+
+Each lab's starter repo needs a `pixi.toml`, `car/pack.sh` and `car/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a starter](STUDENT-GUIDE.md#start-a-lab-without-a-starter). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`.
+
+Note that `f1 init` only writes the first package into `pixi.toml`. Add the others by hand (see [Add another package of your own](STUDENT-GUIDE.md#add-another-package-of-your-own)).
+
 ### Test the stack
 
 Log in to the car as the admin account and run:
