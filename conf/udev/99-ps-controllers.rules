@@ -1,4 +1,4 @@
-# Automatically installed by f1tenth_setup
+# Automatically installed by f1tenth_platform
 
 # PS4 and PS5 controllers have the same button numbers, so we can map them to the same name
 ATTRS{name}=="*DualSense*", ATTRS{capabilities/ff}=="?*", \

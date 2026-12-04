@@ -34,7 +34,7 @@ purge_installed() {  # purge_installed <pkg|glob>... (skips packages that aren't
 }
 
 SCRIPT_DIR=$(dirname "$(realpath -s "${BASH_SOURCE[0]}")")
-WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
+WIFI_TEMPLATE=/usr/local/share/f1tenth_platform/10-wifi.yaml
 
 # Read settings from config, which remote-setup.sh copies here.
 # shellcheck source=config.example
@@ -95,6 +95,8 @@ rm -f /usr/local/sbin/f1tenth-takeover /etc/sudoers.d/f1tenth-takeover \
     /etc/systemd/logind.conf.d/f1tenth.conf /etc/profile.d/f1tenth-gate.sh
 # f1-stack replaced the f1tenth-unlv launcher.
 rm -f /usr/local/bin/f1tenth-unlv
+# This repo was called f1tenth_setup before.
+rm -rf /usr/local/share/f1tenth_setup
 # pixi run deploy (and f1 ready) send a team's environment as a pixi-pack
 # directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack

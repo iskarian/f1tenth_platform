@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Automatically installed by f1tenth_setup
+# Automatically installed by f1tenth_platform
 # Pair a PS4 or PS5 controller over Bluetooth.
 
 set -u

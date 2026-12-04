@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Automatically installed by f1tenth_setup
+# Automatically installed by f1tenth_platform
 # Start the f1tenth stack.
 
 set -eo pipefail

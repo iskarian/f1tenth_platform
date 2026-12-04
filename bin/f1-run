@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Automatically installed by f1tenth_setup
+# Automatically installed by f1tenth_platform
 # Run the stack and a command from the team's deployed lab, in one terminal.
 
 set -euo pipefail

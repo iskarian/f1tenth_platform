@@ -107,7 +107,7 @@ if [ "$remote_host" != "$CAR" ]; then
 fi
 
 # ---- Build and pack the stack ---------------------------------------------
-UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_setup"
+UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_platform"
 mkdir -p "$UNPACK_CACHE"
 
 STACK_SRC="$UNPACK_CACHE/f1tenth_system"
@@ -151,7 +151,7 @@ if [ ! -x "$UNPACK_BIN" ]; then
 fi
 
 # ---- Copy to the car and run setup.sh --------------------------------------
-REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_setup.XXXXXX')
+REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_platform.XXXXXX')
 say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/"
 

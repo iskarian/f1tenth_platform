@@ -1,4 +1,4 @@
-# Automatically installed by f1tenth_setup
+# Automatically installed by f1tenth_platform
 # Static address for the Hokuyo lidar on the Ethernet port.
 
 network:

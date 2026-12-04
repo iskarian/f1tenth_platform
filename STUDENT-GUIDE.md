@@ -146,7 +146,7 @@ If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pac
 1. Install `f1` once:
    
    ```shell
-   pixi global install --git https://github.com/unlv-f1/f1tenth_setup --branch main --subdirectory f1 f1
+   pixi global install --git https://github.com/unlv-f1/f1tenth_platform --branch main --subdirectory f1 f1
    ```
    
    To update it later, run `pixi global update f1`.

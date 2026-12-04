@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Automatically installed by f1tenth_setup
+# Automatically installed by f1tenth_platform
 # Join a Wi-Fi network until the next reboot.
 set -euo pipefail
 
 IFACE=wlP1p1s0
 RUN_FILE=/run/netplan/10-wifi.yaml
-WIFI_TEMPLATE=/usr/local/share/f1tenth_setup/10-wifi.yaml
+WIFI_TEMPLATE=/usr/local/share/f1tenth_platform/10-wifi.yaml
 LEASE_TIMEOUT=30     # seconds to wait for a DHCP lease
 
 usage() {

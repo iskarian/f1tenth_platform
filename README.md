@@ -50,7 +50,7 @@ The following steps will assume you gave the car the hostname `vader`; substitut
    
    > Check: Open a terminal and `ssh 192.168.55.1 "ping -c 2 8.8.8.8"`. If the Jetson has internet access, you will see many `64 bytes from 8.8.8.8` lines.
 
-3. Open a terminal. If you have not already downloaded a copy of this repository, run `git clone https://github.com/unlv-f1/f1tenth_setup` to download a copy to `f1tenth_setup` in the current directory. Navigate to the repository.
+3. Open a terminal. If you have not already downloaded a copy of this repository, run `git clone https://github.com/unlv-f1/f1tenth_platform` to download a copy to `f1tenth_platform` in the current directory. Navigate to the repository.
 
 4. Edit the configuration: copy `config.example` to `config`, and edit it. Each option is explained in the file. Set the Wi-Fi network (`WIFI_SSID`, `WIFI_PASS`) that the car will automatically connect to. Leave `TEAMS` empty for now (`TEAMS=()`). See [Setting up for a semester](#setting-up-for-a-semester) for more information on configuring teams.
    
