@@ -392,6 +392,7 @@ ros2 launch f1tenth_gym_ros gym_bridge_launch.py config:=$PWD/config/sim.yaml ma
 
 - Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout. A `sim.yaml` from an older simulator may not work. For example, `num_agent` is now `num_agents`, and the old name fails with `KeyError: 'num_agents'`.
 - Keep the map's yaml, its image and any csv files it names in one directory.
+- A map needs a centerline. Either name it in the yaml (`centerline: my_map_centerline.csv`, as the simulator's `levine.yaml` does), or put `my_map_centerline.csv` next to `my_map.yaml`. Its first line is a header with at least `x_m` and `y_m` (such as `# x_m, y_m, w_tr_right_m, w_tr_left_m`), then one point per line. Without one, the simulator stops with a `ValueError`. An older map from this course usually has none. A waypoint file in another layout (such as `x,y,is_key`) doesn't work.
 - Turn off Foxglove with `open_foxglove:=False` on the command line. The simulator ignores that setting in your own config.
 
 ### Give your nodes a config file
