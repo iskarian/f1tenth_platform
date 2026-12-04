@@ -333,6 +333,8 @@ Add it to your package's `package.xml`, as in any ROS package, with the package'
 
 **List everything your code imports in `package.xml`.** The car only has what you list, so a missing dependency fails there with `ModuleNotFoundError`. `pixi run go` uses the same packages as the car, so if it runs on your laptop, it will run on the car.
 
+After you change a dependency (in `package.xml`, or in a wrapper such as `deps/particle_filter/pixi.toml`), run `pixi update` so `pixi.lock` picks up the change, then commit `pixi.lock`. Otherwise pixi may keep the versions it locked before.
+
 If pixi says it can't find a package for a rosdep key, check the key's spelling on [the rosdep key lists](https://github.com/ros/rosdistro/tree/master/rosdep), then ask your TA.
 
 ### Add another package of your own
