@@ -93,6 +93,8 @@ systemctl reload ssh
 # car replaces the takeover.
 rm -f /usr/local/sbin/f1tenth-takeover /etc/sudoers.d/f1tenth-takeover \
     /etc/systemd/logind.conf.d/f1tenth.conf /etc/profile.d/f1tenth-gate.sh
+# f1-stack replaced the f1tenth-unlv launcher.
+rm -f /usr/local/bin/f1tenth-unlv
 # pixi run deploy (and f1 ready) send a team's environment as a pixi-pack
 # directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
