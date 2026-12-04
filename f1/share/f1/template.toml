@@ -39,10 +39,10 @@ platforms = ["linux-64"]
 
 [feature.sim.dependencies]
 ros-jazzy-desktop = "*"
-f1tenth-gym-ros = { git = "https://github.com/iskarian/f1tenth_gym_ros.git", rev = "dev-jazzy-ws", package.build.backend = { name = "pixi-build-ros", version = "*" } }
+f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev = "dev-jazzy", package.build.backend = { name = "pixi-build-ros", version = "*" } }
 
 [feature.sim.pypi-dependencies]
-f1tenth-gym = { git = "https://github.com/iskarian/f1tenth_gym.git", rev = "dev-jax-tracks" }
+f1tenth-gym = { git = "https://github.com/f1tenth/f1tenth_gym.git", rev = "dev-jax" }
 
 # On the car
 [feature.car]
