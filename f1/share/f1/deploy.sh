@@ -7,6 +7,7 @@
 # By hand, this is:
 #   rsync -a --delete --filter='P cache/' .pack/env/ TEAM@CAR:f1/pack/
 #   ssh TEAM@CAR 'rm -rf f1/env f1/activate.sh && pixi-unpack f1/pack -o f1'
+#   ssh TEAM@CAR 'rm -rf f1/lab && mkdir f1/lab'
 #   git ls-files -co --exclude-standard | rsync -a --files-from=- . TEAM@CAR:f1/lab/
 #
 # It has to work on Linux, WSL and macOS: bash 3.2, BSD sed and grep, no
@@ -37,7 +38,9 @@ ssh "$car" "if [ -n '${changed:+1}' ] || [ ! -f f1/activate.sh ]; then
 fi"
 
 # 2. The lab's files, as git sees them, so the car has your launch files and
-#    configs.
+#    configs. f1/lab is replaced, so files from an earlier lab, or files you
+#    deleted, don't stay behind.
+ssh "$car" 'rm -rf f1/lab && mkdir f1/lab'
 git ls-files -co --exclude-standard | rsync -a --files-from=- . "$car:f1/lab/"
 
 echo "Deployed the lab to $car."
