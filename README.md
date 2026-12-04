@@ -1,6 +1,6 @@
 # TA Guide
 
-This guide covers installing, configuring, and maintaining the cars. Students have their own guide, [STUDENT-GUIDE.md](STUDENT-GUIDE.md).
+This guide covers installing, configuring, and maintaining the cars. Students have their own guide, [docs/student-guide.md](docs/student-guide.md).
 
 - **Setting up a new car:** start at [Setting up a fresh Jetson Orin Nano](#setting-up-a-fresh-jetson-orin-nano).
 - **Starting a new semester:** see [Setting up for a semester](#setting-up-for-a-semester).
@@ -201,9 +201,9 @@ Each team has one account on one car and a unique `ROS_DOMAIN_ID` (0 to 100). Si
 
 ### Make a lab starter
 
-Each lab's starter repo needs a `pixi.toml`, `car/pack.sh` and `car/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a starter](STUDENT-GUIDE.md#start-a-lab-without-a-starter). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`.
+Each lab's starter repo needs a `pixi.toml`, `car/pack.sh` and `car/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a starter](docs/student-guide.md#start-a-lab-without-a-starter). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`.
 
-Note that `f1 init` only writes the first package into `pixi.toml`. Add the others by hand (see [Add another package of your own](STUDENT-GUIDE.md#add-another-package-of-your-own)).
+Note that `f1 init` only writes the first package into `pixi.toml`. Add the others by hand (see [Add another package of your own](docs/student-guide.md#add-another-package-of-your-own)).
 
 ### Test the stack
 
@@ -226,7 +226,7 @@ Then turn on the controller and test movement. If the controller is not paired, 
 
 ### Run the stack on the car
 
-<!-- TODO f1: Students run the stack with `f1 ready` and `f1 go` (see [How to run on the car](STUDENT-GUIDE.md#how-to-run-on-the-car)). Each team's stack runs as a systemd user service, which holds the car's lock, so only one team drives at a time. -->
+<!-- TODO f1: Students run the stack with `f1 ready` and `f1 go` (see [How to run on the car](docs/student-guide.md#how-to-run-on-the-car)). Each team's stack runs as a systemd user service, which holds the car's lock, so only one team drives at a time. -->
 
 Each part of the stack has a config file. Temporarily give your own with launch arguments:
 

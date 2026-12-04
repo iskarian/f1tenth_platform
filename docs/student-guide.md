@@ -229,7 +229,7 @@ Your laptop must be on the same Wi-Fi network as the car. Run these in the lab d
    
    The first time, it sends about 300 MB. After that, it only sends what changed. **Packing needs internet on your laptop**, the first time and whenever your lab changes.
 
-2. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](README.md#driving-controls).
+2. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](../README.md#driving-controls).
 
 3. When you're done, press Ctrl-C. This stops your nodes and the stack, and frees the car for other teams. Losing the connection does the same.
 
