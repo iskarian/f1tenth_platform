@@ -3,7 +3,7 @@
 # Run it with: pixi run pack
 #
 # pixi run deploy and pixi run drive run it for you when the lab has changed.
-# car/deploy.sh sends the result to the car.
+# tools/deploy.sh sends the result to the car.
 #
 # It has to work on Linux, WSL and macOS: bash 3.2, BSD sed and grep, no
 # GNU-only options.

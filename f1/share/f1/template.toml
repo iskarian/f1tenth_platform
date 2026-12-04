@@ -11,7 +11,7 @@ platforms = ["linux-64", "linux-aarch64"]
 
 [dependencies]
 @CONDA@ = { path = "@DIR@/package.xml" }
-# ros2-particle-filter = { path = "deps/particle_filter" }  # Uncomment to use particle_filter.
+# ros2-particle-filter = { path = "tools/particle_filter" }  # Uncomment to use particle_filter.
 
 # Your team's settings. Your TA gives you all three. pixi sets them in
 # pixi shell and pixi run.
@@ -21,12 +21,12 @@ CAR = "vader.local"
 ROS_DOMAIN_ID = "1"
 
 [tasks]
-# Packs the lab for the car into .pack/env. See car/pack.sh. pixi skips it when
+# Packs the lab for the car into .pack/env. See tools/pack.sh. pixi skips it when
 # none of the inputs changed. If you add a package, add its directory here.
-pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "@DIR@/**", "deps/**"], outputs = [".pack/env/**"] }
+pack = { cmd = "bash tools/pack.sh", inputs = ["pixi.toml", "pixi.lock", "tools/**", "@DIR@/**"], outputs = [".pack/env/**"] }
 # Sends the lab to $TEAM@$CAR, packing it first if it changed. See
-# car/deploy.sh.
-deploy = { cmd = "bash car/deploy.sh", depends-on = ["pack"] }
+# tools/deploy.sh.
+deploy = { cmd = "bash tools/deploy.sh", depends-on = ["pack"] }
 # Deploys, then runs the car's stack and your launch file on the car, in this
 # terminal. Ctrl-C stops both. Use the car's launch file here, which may
 # differ from go's.
@@ -37,7 +37,7 @@ drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch @PKG@ launch.py", depends
 platforms = ["linux-64"]
 
 [feature.sim.dependencies]
-ros-jazzy-desktop = "*"
+ros2-desktop = "*"
 f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev = "dev-jazzy", package.build.backend = { name = "pixi-build-ros", version = "*" } }
 
 [feature.sim.pypi-dependencies]
@@ -46,7 +46,7 @@ f1tenth-gym = { git = "https://github.com/f1tenth/f1tenth_gym.git", rev = "dev-j
 [feature.sim.tasks]
 # Starts RViz in the background with the lab's layout. Its output goes to
 # .pixi/rviz.log.
-rviz = "setsid -f rviz2 -d rviz/lab.rviz &>.pixi/rviz.log"
+rviz = "setsid -f rviz2 -d config/lab.rviz &>.pixi/rviz.log"
 
 # On the car. Your laptop has it too, so go runs your code with the same
 # packages as the car.
@@ -54,7 +54,7 @@ rviz = "setsid -f rviz2 -d rviz/lab.rviz &>.pixi/rviz.log"
 platforms = ["linux-64", "linux-aarch64"]
 
 [feature.car.dependencies]
-ros-jazzy-ros-base = "*"
+ros2-ros-base = "*"
 
 [feature.car.tasks]
 # Launches your package on your laptop, in the car environment: ROS base and

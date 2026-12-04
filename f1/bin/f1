@@ -6,7 +6,7 @@
 set -euo pipefail
 
 SHARE=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../share/f1
-# The simulator's RViz layout, which pixi run rviz opens as rviz/lab.rviz
+# The simulator's RViz layout, which pixi run rviz opens as config/lab.rviz
 RVIZ_URL=https://raw.githubusercontent.com/f1tenth/f1tenth_gym_ros/dev-jazzy/config/rviz/gym_bridge.rviz
 
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
@@ -15,8 +15,8 @@ usage() {
     cat <<'EOF'
 usage: f1 init [PKG]
 
-  init [PKG]     Write pixi.toml, car/pack.sh, car/deploy.sh,
-                 deps/particle_filter/pixi.toml and rviz/lab.rviz for the
+  init [PKG]     Write pixi.toml, tools/pack.sh, tools/deploy.sh,
+                 tools/particle_filter/pixi.toml and config/lab.rviz for the
                  package in PKG (or the first */package.xml).
 EOF
 }
@@ -24,8 +24,8 @@ EOF
 cmd_init() {
     local dir xml name
     [ -e pixi.toml ] && die "pixi.toml already exists here. Edit it instead."
-    [ -e car/pack.sh ] && die "car/pack.sh already exists here. Edit it instead."
-    [ -e car/deploy.sh ] && die "car/deploy.sh already exists here. Edit it instead."
+    [ -e tools/pack.sh ] && die "tools/pack.sh already exists here. Edit it instead."
+    [ -e tools/deploy.sh ] && die "tools/deploy.sh already exists here. Edit it instead."
     if [ -n "${1:-}" ]; then
         dir=${1%/}
         [ -f "$dir/package.xml" ] || die "$dir/package.xml doesn't exist."
@@ -38,26 +38,26 @@ cmd_init() {
     [ -n "$name" ] || die "$dir/package.xml has no <name>."
     sed -e "s|@NAME@|$(basename "$PWD")|" -e "s|@DIR@|$dir|g" -e "s|@PKG@|$name|g" \
         -e "s|@CONDA@|ros-jazzy-${name//_/-}|" "$SHARE/template.toml" >pixi.toml
-    mkdir -p car
-    install -m 755 "$SHARE/pack.sh" car/pack.sh
-    install -m 755 "$SHARE/deploy.sh" car/deploy.sh
+    mkdir -p tools
+    install -m 755 "$SHARE/pack.sh" tools/pack.sh
+    install -m 755 "$SHARE/deploy.sh" tools/deploy.sh
     # .pack is large, and the car gets what git sees, so keep it out of git
     for d in .pixi/ .pack/; do
         grep -qxF "$d" .gitignore 2>/dev/null || echo "$d" >>.gitignore
     done
     # particle_filter, for labs that uncomment it in pixi.toml
-    [ -e deps/particle_filter/pixi.toml ] ||
-        install -Dm644 "$SHARE/particle_filter.toml" deps/particle_filter/pixi.toml
-    if [ ! -e rviz/lab.rviz ]; then
-        mkdir -p rviz
-        if curl -fsSL -o rviz/lab.rviz.part "$RVIZ_URL"; then
-            mv rviz/lab.rviz.part rviz/lab.rviz
+    [ -e tools/particle_filter/pixi.toml ] ||
+        install -Dm644 "$SHARE/particle_filter.toml" tools/particle_filter/pixi.toml
+    if [ ! -e config/lab.rviz ]; then
+        mkdir -p config
+        if curl -fsSL -o config/lab.rviz.part "$RVIZ_URL"; then
+            mv config/lab.rviz.part config/lab.rviz
         else
-            rm -f rviz/lab.rviz.part
-            printf "Couldn't download the RViz layout. Save it as rviz/lab.rviz from %s\n" "$RVIZ_URL" >&2
+            rm -f config/lab.rviz.part
+            printf "Couldn't download the RViz layout. Save it as config/lab.rviz from %s\n" "$RVIZ_URL" >&2
         fi
     fi
-    echo "Wrote pixi.toml, car/, deps/ and rviz/ for $name. Run pixi install, then commit pixi.toml, pixi.lock, car/, deps/, rviz/ and .gitignore."
+    echo "Wrote pixi.toml, tools/ and config/lab.rviz for $name. Run pixi install, then commit pixi.toml, pixi.lock, tools/, config/ and .gitignore."
 }
 
 case "${1:-}" in

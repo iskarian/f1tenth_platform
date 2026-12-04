@@ -116,10 +116,10 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
 The starter comes with:
 
 - `pixi.toml`: the lab's environment and tasks, for your laptop and the car.
-- `car/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
-- `car/deploy.sh`: sends the lab to the car. `pixi run deploy` and `pixi run drive` run it.
-- `rviz/lab.rviz`: the lab's RViz layout, which `pixi run rviz` opens.
-- `deps/particle_filter/pixi.toml`: particle_filter, for labs that use it (see [Use a ROS package from git](#use-a-ros-package-from-git)).
+- `tools/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
+- `tools/deploy.sh`: sends the lab to the car. `pixi run deploy` and `pixi run drive` run it.
+- `config/lab.rviz`: the lab's RViz layout, which `pixi run rviz` opens.
+- `tools/particle_filter/pixi.toml`: particle_filter, for labs that use it (see [Use a ROS package from git](#use-a-ros-package-from-git)).
 - `.gitignore`: keeps `.pixi/` and `.pack/` out of git (and off the car).
 
 `pixi.toml` has a task, `go`, which launches your package:
@@ -145,7 +145,7 @@ A pixi shell that is already open doesn't see your changes. Run `pixi install` i
 
 ### Start a lab without a starter
 
-If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pack.sh`, `car/deploy.sh`, the simulator's RViz layout as `rviz/lab.rviz`, and `deps/particle_filter/pixi.toml` for labs that use particle_filter.
+If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `tools/pack.sh`, `tools/deploy.sh`, the simulator's RViz layout as `config/lab.rviz`, and `tools/particle_filter/pixi.toml` for labs that use particle_filter.
 
 1. Install `f1` once:
    
@@ -166,7 +166,7 @@ If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pac
 
 3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs). `f1 init` also writes placeholder team settings (`team1`, `vader.local`, `1`), which you set in step 3 of Start a lab.
 
-4. Commit `pixi.toml`, `car/`, `deps/`, `rviz/` and `.gitignore` with your lab.
+4. Commit `pixi.toml`, `tools/`, `config/` and `.gitignore` with your lab.
 
 Then continue from step 2 of [Start a lab](#start-a-lab).
 
@@ -207,7 +207,7 @@ Start RViz:
 pixi run rviz
 ```
 
-It starts in the background, so you can keep using the terminal, and it keeps running after you close it. It opens the lab's layout, `rviz/lab.rviz`. **Remember to save your changes to the layout when you make them** (*File* → *Save Config*), and commit them with your lab. If RViz doesn't appear, its output is in `.pixi/rviz.log`.
+It starts in the background, so you can keep using the terminal, and it keeps running after you close it. It opens the lab's layout, `config/lab.rviz`. **Remember to save your changes to the layout when you make them** (*File* → *Save Config*), and commit them with your lab. If RViz doesn't appear, its output is in `.pixi/rviz.log`.
 
 <!-- TODO f1:
 Run it in the simulator:
@@ -247,7 +247,7 @@ To send your lab without running it, use `pixi run deploy`.
 - Commands on the car run in `f1/lab`, so relative paths like `config/fast.yaml` work the same as on your laptop. The car gets every file git sees (tracked files, and new files that aren't ignored).
 - `drive` runs its own command on the car, not your `go` task. See [Change what `go` runs](#change-what-go-runs).
 
-`car/deploy.sh` lists the commands it runs, if you want to run them by hand.
+`tools/deploy.sh` lists the commands it runs, if you want to run them by hand.
 
 <!-- TODO f1:
 1. Send your lab to the car with `f1 ready`. This builds your packages for the car, sends the lab's whole environment, and starts the car's stack. The first time, it sends about 300 MB. After that, it only sends what changed. **This needs internet on your laptop**, the first time and whenever your dependencies change.
@@ -342,13 +342,13 @@ Add it to your package's `package.xml`, as in any ROS package, with the package'
 
 **List everything your code imports in `package.xml`.** The car only has what you list, so a missing dependency fails there with `ModuleNotFoundError`. `pixi run go` uses the same packages as the car, so if it runs on your laptop, it will run on the car.
 
-After you change a dependency (in `package.xml`, or in a wrapper such as `deps/particle_filter/pixi.toml`), run `pixi update` so `pixi.lock` picks up the change, then commit `pixi.lock`. Otherwise pixi may keep the versions it locked before.
+After you change a dependency (in `package.xml`, or in a wrapper such as `tools/particle_filter/pixi.toml`), run `pixi update` so `pixi.lock` picks up the change, then commit `pixi.lock`. Otherwise pixi may keep the versions it locked before.
 
 If pixi says it can't find a package for a rosdep key, check the key's spelling on [the rosdep key lists](https://github.com/ros/rosdistro/tree/master/rosdep), then ask your TA.
 
 ### Add another package of your own
 
-Add it to `[dependencies]` in `pixi.toml`, next to the first one:
+Add it to `[dependencies]` in `pixi.toml`, next to the first one. The name must be `ros-jazzy-` and the package's name, with `-` instead of `_`:
 
 ```toml
 ros-jazzy-my-other-pkg = { path = "my_other_pkg/package.xml" }
@@ -357,20 +357,20 @@ ros-jazzy-my-other-pkg = { path = "my_other_pkg/package.xml" }
 Then add its directory to the `inputs` of the `pack` task, so a change to it gets packed:
 
 ```toml
-pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "my_pkg/**", "my_other_pkg/**"], outputs = [".pack/env/**"] }
+pack = { cmd = "bash tools/pack.sh", inputs = ["pixi.toml", "pixi.lock", "tools/**", "my_pkg/**", "my_other_pkg/**"], outputs = [".pack/env/**"] }
 ```
 
 ### Use a ROS package from git
 
 Some labs use a ROS package that isn't on the package channels, such as [particle_filter](https://github.com/f1tenth/particle_filter). You don't clone it. pixi builds it from git, for your laptop and for the car.
 
-For particle_filter, `f1 init` already wrote the package for it, `deps/particle_filter/pixi.toml`. To use it, uncomment this line in `[dependencies]` in `pixi.toml`, then run `pixi install`:
+For particle_filter, `f1 init` already wrote the package for it, `tools/particle_filter/pixi.toml`. To use it, uncomment this line in `[dependencies]` in `pixi.toml`, then run `pixi install`:
 
 ```toml
-ros2-particle-filter = { path = "deps/particle_filter" }
+ros2-particle-filter = { path = "tools/particle_filter" }
 ```
 
-If your lab doesn't have `deps/particle_filter/pixi.toml`, make it:
+If your lab doesn't have `tools/particle_filter/pixi.toml`, make it:
 
 ```toml
 [package.build]
@@ -402,15 +402,15 @@ cuda-nvcc_linux-aarch64 = "13.*"
 cuda-cudart = "13.*"
 ```
 
-Then add the line above to `[dependencies]`, and add `deps/**` to the `inputs` of the `pack` task, so it packs again when the wrapper changes:
+Then add the line above to `[dependencies]`. Check that the `inputs` of the `pack` task include `tools/**`, so it packs again when the wrapper changes:
 
 ```toml
-pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "my_pkg/**", "deps/**"], outputs = [".pack/env/**"] }
+pack = { cmd = "bash tools/pack.sh", inputs = ["pixi.toml", "pixi.lock", "tools/**", "my_pkg/**"], outputs = [".pack/env/**"] }
 ```
 
 For another package from git, the name must be `ros2-` and the package's name, with `-` instead of `_`. Put it in `[dependencies]`, not in a feature, so the car gets it too.
 
-Note that your own `package.xml` must not list it (no `<depend>particle_filter</depend>`). pixi would look for a `ros-jazzy-particle-filter` package, which doesn't exist, and the build fails.
+Note that your own `package.xml` must not list it (no `<depend>particle_filter</depend>`). pixi would look for a `ros2-particle-filter` package on the package channels, which doesn't exist, and the build fails.
 
 **On the car, particle_filter is built with CUDA**, so `range_method: rmgpu` (its default) runs on the GPU. On your laptop it is built without CUDA, so use `rm` (or another CPU method) in the simulator's config. `rmgpu` stops with an error there.
 

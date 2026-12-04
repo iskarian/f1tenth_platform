@@ -201,7 +201,7 @@ Each team has one account on one car and a unique `ROS_DOMAIN_ID` (0 to 100). Si
 
 ### Make a lab starter
 
-Each lab's starter repo needs a `pixi.toml`, `car/pack.sh` and `car/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a starter](docs/student-guide.md#start-a-lab-without-a-starter). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`. `f1 init` also saves the simulator's RViz layout as `rviz/lab.rviz`, which `pixi run rviz` opens. Replace it with the lab's own layout if it has one.
+Each lab's starter repo needs a `pixi.toml`, `tools/pack.sh` and `tools/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a starter](docs/student-guide.md#start-a-lab-without-a-starter). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`. `f1 init` also saves the simulator's RViz layout as `config/lab.rviz`, which `pixi run rviz` opens. Replace it with the lab's own layout if it has one.
 
 Note that `f1 init` only writes the first package into `pixi.toml`. Add the others by hand (see [Add another package of your own](docs/student-guide.md#add-another-package-of-your-own)).
 
