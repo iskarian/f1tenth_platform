@@ -377,18 +377,12 @@ extra-package-mappings = [
 [package.build.target.linux-aarch64.config]
 env = { CXXFLAGS = "-march=armv8.2-a", CUDAARCHS = "87" }
 
-# CUDA for the car's GPU (range_method rmgpu). It matches the car's CUDA 13.2.
+# CUDA for the car's GPU (range_method rmgpu). The cars have CUDA 13.
 [package.target.linux-aarch64.build-dependencies]
-cuda-version = "13.2.*"
-cuda-nvcc_linux-aarch64 = "13.2.*"
-
-[package.target.linux-aarch64.host-dependencies]
-cuda-version = "13.2.*"
-cuda-cudart-dev = "13.2.*"
+cuda-nvcc_linux-aarch64 = "13.*"
 
 [package.target.linux-aarch64.run-dependencies]
-cuda-version = "13.2.*"
-cuda-cudart = "13.2.*"
+cuda-cudart = "13.*"
 ```
 
 Then add it to `[dependencies]` in `pixi.toml`:
