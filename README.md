@@ -2,7 +2,7 @@
 
 This guide covers installing, configuring, and maintaining the cars.
 
-- **Setting up a new car:** start at [Getting Started](#getting-started).
+- **Setting up a new car:** start at [Setting up a fresh Jetson Orin Nano](#setting-up-a-fresh-jetson-orin-nano).
 - **Starting a new semester:** see [Setting up for a semester](#setting-up-for-a-semester).
 - **Can't reach a car:** see [Connecting to the Jetson](#connecting-to-the-jetson).
 - **Changing one thing on a car:** see [How do I...](#how-do-i).
@@ -27,7 +27,7 @@ The Jetson Orin dev kit does not come with an operating system pre-installed, so
 
 1. Using your PC, download [the Jetpack ISO Image](https://developer.nvidia.com/embedded/jetson-linux-archive) for Jetson Linux 39.2.1 (used in this guide) or later.
 2. Create a bootable USB disk from the image (the official guide uses Balena Etcher).
-3. Connect the Jetson to a monitor via Displayport and USB keyboard.
+3. Connect the Jetson to a monitor via DisplayPort and USB keyboard.
 4. Plug the USB drive into the Jetson.
 5. Plug in the Jetson's power cable and press `ESC` repeatedly until a menu appears. Select `Boot Manager`, then your USB drive.
 6. **If the installer asks to update the firmware, press `y`.** The Jetson may reboot several times while updating the firmware.
@@ -46,9 +46,9 @@ The following steps will assume you gave the car the hostname `vader`; substitut
    
    > Check: Open a terminal and `ssh 192.168.55.1`. If you are connected, you will see a prompt asking you to accept the host key. If you do not, you can try [manually setting your interface's IP address](#usb-c-manual-setup) following the instructions in [Connect via USB-C](#connect-via-usb-c) so you can see the Jetson.  
 
-2. If you can, share your laptop's internet with it so the system can perform an initial update. See [Sharing your internet](#sharing-your-internet) for further instructions. If you cannot give it internet access now, you can always do so later and re-run the setup.
+2. If you can, share your laptop's internet with it so the system can perform an initial update. See [Share internet from your laptop or phone](#share-internet-from-your-laptop-or-phone) for further instructions. If you cannot give it internet access now, you can always do so later and re-run the setup.
    
-   > Check: Open a terminal and `ssh 192.168.55.1 "ping -c 2 8.8.8.8"`. If the Jetson has internet access, you will will see many `64 bytes from 8.8.8.8` lines.
+   > Check: Open a terminal and `ssh 192.168.55.1 "ping -c 2 8.8.8.8"`. If the Jetson has internet access, you will see many `64 bytes from 8.8.8.8` lines.
 
 3. Open a terminal. If you have not already downloaded a copy of this repository, run `git clone https://github.com/unlv-f1/f1tenth_setup` to download a copy to `f1tenth_setup` in the current directory. Navigate to the repository.
 
@@ -70,21 +70,21 @@ The following steps will assume you gave the car the hostname `vader`; substitut
 
 6. Follow the prompts. You may be asked for the `f1` password to add your SSH key to the `f1` account or to set up `sudo` access. After that, neither this script nor ssh will ask for the password. 
    
-   The setup will offer to pair a controller. If you don't have one now, press `n` at the prompt. Run `setup-controller` on the Jetson at any time to do it later (see [Changing a controller](#changing-a-controller)).
+   The setup will offer to pair a controller. If you don't have one now, press `n` at the prompt. Run `setup-controller` on the Jetson at any time to do it later (see [Change the controller](#change-the-controller)).
    
    At the end, setup prompts you to reboot the car. Press `y`. When the car starts back up, it will join the Wi-Fi network from `config`.
 
-To update the configuration later, just edit `config` and then re-run `remote-setup.sh` (see [Changing settings](#changing-settings)).
+To update the configuration later, just edit `config` and then re-run `remote-setup.sh` (see [Change other settings](#change-other-settings)).
 
 ## Connecting to the Jetson
 
 ### Monitor
 
-The Jetson supports Displayport connection only. There is no HDMI output, and the USB-C port does not support video signals. If your monitor is only HDMI, you can purchase a Displayport-to-HDMI cable (note that some are unidirectional).
+The Jetson supports DisplayPort connection only. There is no HDMI output, and the USB-C port does not support video signals. If your monitor is only HDMI, you can purchase a DisplayPort-to-HDMI cable (note that some are unidirectional).
 
 ### Connect via USB-C
 
-Plug the USB-C cable into the Jetson and your laptop. The Jetson is `192.168.55.1`, and it should assign your laptop `192.168.55.100` over DHCP. The Jetson is also accessible over IPv6 at `fe80::1%usb0` (where `usb0` is the name of the interface on your laptop)1.
+Plug the USB-C cable into the Jetson and your laptop. The Jetson is `192.168.55.1`, and it should assign your laptop `192.168.55.100` over DHCP. The Jetson is also accessible over IPv6 at `fe80::1%usb0` (where `usb0` is the name of the interface on your laptop).
 
 > Check: Open a terminal and `ssh 192.168.55.1`. If it does not connect, continue to the manual setup below.
 
@@ -175,7 +175,7 @@ Each team has one account on one car and a unique `ROS_DOMAIN_ID` (0 to 100). Si
    )
    ```
    
-   Usernames and IDs must be unique across all cars. Student's workspaces will automatically use the associated `ROS_DOMAIN_ID`, so their workspace will only see their team's remote nodes.
+   Usernames and IDs must be unique across all cars. Students' workspaces will automatically use the associated `ROS_DOMAIN_ID`, so their workspace will only see their team's remote nodes.
 
 2. Re-run `./remote-setup.sh CAR` for each car. Your laptop must be on the same Wi-Fi network as the car, or connected via USB-C.
 
@@ -214,7 +214,7 @@ f1-stack vesc_config:=/home/f1/vesc.yaml
 
 The arguments are `vesc_config`, `sensors_config`, `joy_config`, and `mux_config`. The defaults are in `f1tenth_system/f1tenth_stack/config`. `f1-stack` always starts the stack with the defaults.
 
-To update the defaults, change them, push, update the `STACK_REPO` and/or `STACK_BRANCH`, and re-run `remote-setup.sh`. To use the checkout on your laptop at `home/me/f1tenth_system`, set `STACK_REPO` to `file:///home/me/f1tenth_system`. Note that your changes must be committed, even when using a local checkout.
+To update the defaults, change them, push, update the `STACK_REPO` and/or `STACK_BRANCH`, and re-run `remote-setup.sh`. To use the checkout on your laptop at `/home/me/f1tenth_system`, set `STACK_REPO` to `file:///home/me/f1tenth_system`. Note that your changes must be committed, even when using a local checkout.
 
 <!-- TODO: untested with real hardware plugged in -->
 
@@ -279,8 +279,8 @@ With the stack running and a controller paired:
 Setup installs these on every car:
 
 - `f1-stack`: starts the car stack. See [Test the stack](#test-the-stack).
-- `wifi-connect`: joins a Wi-Fi network until reboot. See [Changing the Wi-Fi network](#changing-the-wi-fi-network).
-- `setup-controller`: pairs a PS4/PS5 controller. See [Changing a controller](#changing-a-controller).
+- `wifi-connect`: joins a Wi-Fi network until reboot. See [Change the Wi-Fi network](#change-the-wi-fi-network).
+- `setup-controller`: pairs a PS4/PS5 controller. See [Change the controller](#change-the-controller).
 - `pixi-unpack`: unpacks the environments that students send.
 - `f1-takeover`: stops an idle team's stack that they left running. Teams run it on the car in their `ssh` session.
 
@@ -293,7 +293,7 @@ ls /dev/input # "controller" should be listed
 evtest  # press buttons to confirm
 ```
 
-If it isn't listed, pair it again. See [Changing a controller](#changing-a-controller).
+If it isn't listed, pair it again. See [Change the controller](#change-the-controller).
 
 If `setup-controller` doesn't work, see [Pairing a controller by hand](#pairing-a-controller-by-hand).
 
@@ -305,13 +305,28 @@ The Jetson Orin Nano **only supports WPA/WPA2 networks**. If you are sure the pa
 
 If you have an HDMI monitor, use a DisplayPort-to-HDMI cable.
 
-If you don't have a monitor at all, use a 3.3V UART debugger for installation up until initial setup, then use a USB-C cable for the rest. See [UART](#uart).
+If you don't have a monitor at all, use a 3.3V UART debugger for installation up until initial setup, then use a USB-C cable for the rest. See [UART connection](#uart-connection).
 
 ### The clock resets to 1970 every reboot
 
 This happens because there is no battery to keep the time while the Jetson is off. The remedies are to either connect it to a network or solder a coin-cell battery to J3.
 
 ## Appendix
+
+### `config` file reference
+
+`config` is a shell file with configuration that `remote-setup.sh` uses. Copy it from `config.example`, which also explains each option. After you change it, re-run `./remote-setup.sh CAR` for each car.
+
+| Option                   | What it sets                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `WIFI_SSID`, `WIFI_PASS` | The Wi-Fi network the car joins at boot. **WPA/WPA2 only.**                                                                    |
+| `CAR_ADMIN`              | The admin account on the car. It must match the username from the first-time setup wizard (`f1` in this guide).                |
+| `STACK_REPO`             | The `f1tenth_system` repository to install. For a checkout on your laptop, use `file:///path/to/f1tenth_system`.               |
+| `STACK_BRANCH`           | The branch of `STACK_REPO` to install. Only committed work is used.                                                            |
+| `DEFAULT_TEAM_PASS`      | The first password for new team accounts. Teams must change it at first login.                                                 |
+| `TEAMS`                  | One `"car:username:id"` line per team account, with a `ROS_DOMAIN_ID` from 0 to 100. Leave it empty (`TEAMS=()`) for no teams. |
+
+`car` in `TEAMS` is the car's hostname, as given to `remote-setup.sh`. Usernames and IDs must be unique across all cars. **Each run of setup removes team accounts missing from `TEAMS`** and creates the new ones. Existing accounts keep their passwords. See [Team configuration](#team-configuration).
 
 ### Hardware
 
@@ -384,6 +399,7 @@ connect MAC_ADDRESS
 Check it with `ls /dev/input` and `evtest` (see [Controller doesn't work](#controller-doesnt-work)).
 
 ### How the stack is set up for students
+
 <!-- TODO f1:
 - The car stack is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by all teams. `f1-stack` runs it.
 - Each team account has `/etc/f1tenth/ros-env/TEAM`, which sets its `ROS_DOMAIN_ID`. It's owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` reads it directly.
@@ -393,6 +409,7 @@ Check it with `ls /dev/input` and `evtest` (see [Controller doesn't work](#contr
 - The team's stack and nodes run under process-compose, as the systemd user service `f1.service`. It holds `/run/lock/f1tenth.lock`, which setup makes at each boot.
 - A logind drop-in sets `UserStopDelaySec=10min`, so a team's service stops 10 minutes after their last ssh session closes.
 -->
+
 # Student guide
 
 <!-- f1 is at f1tenth_student d690e60. Tested so far: f1 init and the pack. Not tested: f1 setup, f1 sim, and the whole car side. -->
