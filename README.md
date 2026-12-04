@@ -411,7 +411,7 @@ Check it with `ls /dev/input` and `evtest` (see [Controller doesn't work](#contr
 
 # Student guide
 
-<!-- f1 is at f1tenth_student d690e60. Tested so far: f1 init and the pack. Not tested: f1 setup, f1 sim, and the whole car side. -->
+<!-- f1 is on the f1 branch of this repo, in f1/. Tested so far: f1 init and the pack. Not tested: f1 setup, f1 sim, and the whole car side. -->
 
 <!-- TODO: this is the workflow without f1, from DECISIONS.md (2026-12-04): the pixi tasks pack, deploy and drive, car/deploy.sh, and f1-run on the car. Tested: f1-run with fake processes, and that pixi parses the tasks. Not tested on a car, or end to end. -->
 
