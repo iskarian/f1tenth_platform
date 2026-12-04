@@ -124,7 +124,7 @@ The starter comes with:
 go = "ros2 launch my_pkg launch.py"
 ```
 
-Edit it to run what you need.
+Edit it to run what you need. `go` runs in the lab's *car environment*, with the same packages as on the car: ROS base and what your `package.xml` lists. So a missing dependency fails on your laptop first, not on the car. Everything else (`pixi shell`, the simulator, `rviz2`) uses the full environment, with the ROS desktop and the simulator.
 
 ### pixi builds your packages
 
@@ -306,7 +306,7 @@ All the commands, run in the lab directory. In a pixi shell, you can leave out `
 
 ### Change what `go` runs
 
-Edit the `go` task in `pixi.toml`. Put the launch arguments that don't change there, and give the ones that do on the command line (`pixi run go speed:=2.0`):
+Edit the `go` task in `pixi.toml`, under `[feature.car.tasks]`. Put the launch arguments that don't change there, and give the ones that do on the command line (`pixi run go speed:=2.0`):
 
 ```toml
 go = "ros2 launch my_pkg launch.py ttc_thresh:=0.3"
@@ -402,7 +402,9 @@ ros2 launch f1tenth_gym_ros gym_bridge_launch.py config:=$PWD/config/sim.yaml ma
 
 - Start your config from a copy of the simulator's `sim.yaml`, and keep its `bridge: ros__parameters:` layout. A `sim.yaml` from an older simulator may not work. For example, `num_agent` is now `num_agents`, and the old name fails with `KeyError: 'num_agents'`.
 - Keep the map's yaml, its image and any csv files it names in one directory.
-- A map needs a centerline. Either name it in the yaml (`centerline: my_map_centerline.csv`, as the simulator's `levine.yaml` does), or put `my_map_centerline.csv` next to `my_map.yaml`. Its first line is a header with at least `x_m` and `y_m` (such as `# x_m, y_m, w_tr_right_m, w_tr_left_m`), then one point per line. Without one, the simulator stops with a `ValueError`. An older map from this course usually has none. A waypoint file in another layout (such as `x,y,is_key`) doesn't work.
+- A map from slam_toolbox (its `.yaml` and `.pgm`) works as it is. Without a centerline, the simulator says "Map has no centerline/raceline" and turns off lap counting, and everything else works.
+- Set the car's start pose in your config to a free spot on your map. The default start can be outside a custom map, and the simulator doesn't warn you.
+- A centerline is optional. If you want lap counting, name it in the yaml (`centerline: my_map_centerline.csv`, as the simulator's `levine.yaml` does), or put `my_map_centerline.csv` next to `my_map.yaml`. Its first line is a header with at least `x_m` and `y_m` (such as `# x_m, y_m, w_tr_right_m, w_tr_left_m`), then one point per line. A `centerline:` key that names a missing file stops the simulator with a `FileNotFoundError`.
 - Turn off Foxglove with `open_foxglove:=False` on the command line. The simulator ignores that setting in your own config.
 
 ### Give your nodes a config file

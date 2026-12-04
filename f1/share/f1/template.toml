@@ -20,9 +20,6 @@ CAR = "vader.local"
 ROS_DOMAIN_ID = "1"
 
 [tasks]
-# Launches your package on your laptop. Arguments after pixi run go are added
-# at the end, e.g. pixi run go speed:=2.0
-go = "ros2 launch @PKG@ launch.py"
 # Packs the lab for the car into .pack/env. See car/pack.sh. pixi skips it when
 # none of the inputs changed. If you add a package, add its directory here.
 pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "@DIR@/**"], outputs = [".pack/env/**"] }
@@ -45,12 +42,19 @@ f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev 
 [feature.sim.pypi-dependencies]
 f1tenth-gym = { git = "https://github.com/f1tenth/f1tenth_gym.git", rev = "dev-jax" }
 
-# On the car
+# On the car. Your laptop has it too, so go runs your code with the same
+# packages as the car.
 [feature.car]
-platforms = ["linux-aarch64"]
+platforms = ["linux-64", "linux-aarch64"]
 
 [feature.car.dependencies]
 ros-jazzy-ros-base = "*"
+
+[feature.car.tasks]
+# Launches your package on your laptop, in the car environment: ROS base and
+# what your package.xml lists, as on the car. Arguments after pixi run go are
+# added at the end, e.g. pixi run go speed:=2.0
+go = "ros2 launch @PKG@ launch.py"
 
 [environments]
 default = { features = ["sim"] }
