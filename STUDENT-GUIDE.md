@@ -137,9 +137,7 @@ ros-jazzy-my-pkg = { path = "my_pkg/package.xml" }
 
 So pixi builds it with the ROS build tools and installs it into the lab's environment, like any other package. `pixi run` and `pixi shell` rebuild it first when its files have changed, and a pixi shell has already set up everything `setup.bash` would. The car gets the same build, made for its processor. If the build fails, pixi prints the error and stops. Fix it and run the command again. Note that a syntax error in a Python file can show up last as a missing `.pyc` file (`... listed in $RATTLER_BUILD_PACKAGE_FILES does not exist`). The real `SyntaxError` is further up in the output.
 
-A pixi shell that is already open doesn't see your changes. Run `pixi install` in it, or use `pixi run go`, which rebuilds first.
-
-<!-- TODO: untested: that an open pixi shell needs pixi install to see an edit. Tested 2026-12-04: pixi run rebuilds a path package after an edit. -->
+A pixi shell that is already open doesn't see your changes. Run `pixi install` in it, use `pixi run go`, which rebuilds first, or open a new pixi shell.
 
 ### Start a lab without a starter
 
@@ -276,7 +274,7 @@ rviz2
 
 If you see no topics from the car, check your laptop's firewall. ROS 2 needs the car's UDP traffic, including multicast, to reach your laptop.
 
-<!-- TODO: A bare rviz2 opens an empty config. Consider documenting -d with f1tenth_gym_ros's gym_bridge.rviz. Tested 2026-12-04 (TESTING-SETUP.md): the laptop saw all of the car's nodes and topics with the same ROS_DOMAIN_ID once its firewall allowed the car's traffic. -->
+<!-- TODO: A bare rviz2 opens an empty config. Consider documenting -d with f1tenth_gym_ros's gym_bridge.rviz. Tested 2026-12-04 (TESTING-SETUP.md): the laptop saw all of the car's nodes and topics with the same ROS_DOMAIN_ID once its firewall allowed the car's traffic. Tested again 2026-12-04 over USB-C during pixi run drive: with the same ROS_DOMAIN_ID, the laptop saw the car's 8 nodes and 18 topics with default discovery and no firewall change. -->
 
 ## Extras
 
