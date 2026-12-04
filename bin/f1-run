@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Automatically installed by f1tenth_setup
+# Run the stack and a command from the team's deployed lab, in one terminal.
+
+set -euo pipefail
+
+F1=$HOME/f1
+LOCK=/run/lock/f1tenth.lock
+STACK_DELAY=5
+
+die() { printf '!! %s\n' "$*" >&2; exit 1; }
+
+case "${1:-}" in
+"" | -h | --help)
+    echo "usage: f1-run COMMAND [ARG]..."
+    echo "Starts the stack, waits $STACK_DELAY s, then runs COMMAND in ~/f1/lab with the"
+    echo "deployed environment, e.g."
+    echo "  f1-run ros2 launch my_pkg launch.py"
+    [ -n "${1:-}" ] || exit 2
+    exit 0
+    ;;
+esac
+
+if [ ! -f "$F1/activate.sh" ] || [ ! -d "$F1/lab" ]; then
+    die "Nothing is deployed on this car. Run pixi run deploy TEAM@CAR on your laptop."
+fi
+
+# One team at a time. Hold the car's lock for the whole run. The children
+# inherit the lock, so it stays held until they've all exited.
+[ -e "$LOCK" ] || die "This car's lock file is missing. Ask a TA to run remote-setup.sh."
+exec 9<"$LOCK"
+flock -n 9 ||
+    die "Another team is using the car. Try again when they're done, or use another car."
+
+# Ctrl-C already reaches both processes. On a dropped connection (SIGHUP) or a
+# SIGTERM, send SIGINT to the whole process group instead, since ros2 launch
+# only shuts down cleanly on SIGINT. The children ignore SIGHUP for the same
+# reason.
+stop() {
+    trap '' INT TERM HUP
+    kill -INT 0 2>/dev/null || true
+    wait || true
+}
+trap 'trap "" INT; wait || true; exit 130' INT
+trap 'stop; exit 129' HUP
+trap 'stop; exit 143' TERM
+
+# Line-buffer both, so their lines interleave cleanly
+export PYTHONUNBUFFERED=1
+(trap '' HUP; exec env --default-signal=INT stdbuf -oL -eL f1-stack) &
+sleep "$STACK_DELAY"
+
+ros_env=/etc/f1tenth/ros-env/$(id -un)
+(
+    set +eu
+    # shellcheck source=/dev/null
+    if [ -f "$ros_env" ]; then source "$ros_env"; fi
+    # shellcheck source=/dev/null
+    source "$F1/activate.sh"
+    cd "$F1/lab" || exit 1
+    trap '' HUP
+    exec env --default-signal=INT stdbuf -oL -eL "$@"
+) &
+
+# When either one ends, stop the other
+wait -n || true
+stop
