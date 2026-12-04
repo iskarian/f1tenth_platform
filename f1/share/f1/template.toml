@@ -30,7 +30,8 @@ pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack
 # car/deploy.sh.
 deploy = { cmd = "bash car/deploy.sh", depends-on = ["pack"] }
 # Deploys, then runs the car's stack and your launch file on the car, in this
-# terminal. Ctrl-C stops both. Keep the command the same as go's.
+# terminal. Ctrl-C stops both. Use the car's launch file here, which may
+# differ from go's.
 drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch @PKG@ launch.py", depends-on = ["deploy"] }
 
 # On your laptop, with the simulator

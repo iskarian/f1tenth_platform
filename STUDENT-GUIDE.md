@@ -1,6 +1,6 @@
 # Student guide
 
-<!-- f1 is on the f1 branch of this repo, in f1/. Tested so far: f1 init and the pack. Not tested: f1 setup, f1 sim, and the whole car side. -->
+<!-- f1 init is on main, in f1/. The other f1 commands are on the f1 branch. Not tested there: f1 setup, f1 sim, and the whole car side. -->
 
 You work on each lab in its own directory, with pixi. You run your lab in the simulator on your laptop, then send it to the car and run it there over `ssh`.
 
@@ -71,12 +71,14 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
 
 ## Start a lab
 
-1. Clone the lab's starter repo, and go into it:
+1. Clone the lab's starter repo, and go into it. Your TA gives you its URL (`STARTER_URL` here):
    
    ```shell
-   git clone TODO-URL lab1
+   git clone STARTER_URL lab1
    cd lab1
    ```
+   
+   <!-- TODO: the starter repos don't exist yet. Put a real URL here once they do. -->
 
 2. Install the environment, then commit `pixi.lock` with your lab:
    
@@ -114,6 +116,8 @@ The starter comes with:
 - `pixi.toml`: the lab's environment and tasks, for your laptop and the car.
 - `car/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
 - `car/deploy.sh`: sends the lab to the car. `pixi run deploy` and `pixi run drive` run it.
+- `.gitignore`: keeps `.pixi/` and `.pack/` out of git (and off the car).
+
 `pixi.toml` has a task, `go`, which launches your package:
 
 ```toml
@@ -158,7 +162,9 @@ If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `car/pac
    
    It uses the first `*/package.xml` it finds. If the lab has more than one package, name the one to run (`f1 init my_pkg`), then add the others by hand (see [Add another package of your own](#add-another-package-of-your-own)).
 
-3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs).
+3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs). `f1 init` also writes placeholder team settings (`team1`, `vader.local`, `1`), which you set in step 3 of Start a lab.
+
+4. Commit `pixi.toml`, `car/` and `.gitignore` with your lab.
 
 Then continue from step 2 of [Start a lab](#start-a-lab).
 
@@ -173,7 +179,7 @@ Start the simulator, in a pixi shell:
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py
 ```
 
-The simulator opens Foxglove in your browser to visualize your robot! To start it without opening Foxglove, for example to use RViz instead, add `open_foxglove:=False`:
+The simulator opens Foxglove in your browser to visualize your robot! To start it without opening a browser, for example to use RViz instead, add `open_foxglove:=False`:
 
 ```shell
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py open_foxglove:=False
@@ -221,9 +227,9 @@ Your laptop must be on the same Wi-Fi network as the car. Run these in the lab d
    pixi run drive
    ```
    
-   This sends your lab to the car if it changed, then runs the car's stack (the drivers for the motor, steering, lidar, and controller). After 5 seconds, it starts your launch file. Both run in this terminal, and their output is mixed together.
+   This sends your lab to the car if it changed, then runs the car's stack (the drivers for the motor, steering, lidar, and controller). After 5 seconds, it starts your launch file. Both run in this terminal, and their output is mixed together. It packs and sends your lab first, so the first time can take a few minutes before any output from the car appears.
    
-   The first time, it sends 100 to 300 MB. After that, it only sends what changed. **Packing needs internet on your laptop**, the first time and whenever your lab changes.
+   The first time, it sends about 300 MB. After that, it only sends what changed. **Packing needs internet on your laptop**, the first time and whenever your lab changes.
 
 2. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](README.md#driving-controls).
 
@@ -238,7 +244,7 @@ To send your lab without running it, use `pixi run deploy`.
 `car/deploy.sh` lists the commands it runs, if you want to run them by hand.
 
 <!-- TODO f1:
-1. Send your lab to the car with `f1 ready`. This builds your packages for the car, sends the lab's whole environment, and starts the car's stack. The first time, it sends 100 to 300 MB. After that, it only sends what changed. **This needs internet on your laptop**, the first time and whenever your dependencies change.
+1. Send your lab to the car with `f1 ready`. This builds your packages for the car, sends the lab's whole environment, and starts the car's stack. The first time, it sends about 300 MB. After that, it only sends what changed. **This needs internet on your laptop**, the first time and whenever your dependencies change.
 2. Start your nodes with `f1 go`. This starts the stack if it isn't running, then starts (or restarts) your `go` task on the car. It shows the stack and your nodes, each with its log. As with `f1 sim`, anything after `f1 go` is added to the `go` task (`f1 go speed:=2.0`).
 3. Hold R1 on the controller to let your node drive.
 4. When you're done, run `f1 stop-all`.
@@ -308,7 +314,7 @@ Edit the `go` task in `pixi.toml`. Put the launch arguments that don't change th
 go = "ros2 launch my_pkg launch.py ttc_thresh:=0.3"
 ```
 
-The `drive` task runs its own command on the car. Edit it to match:
+The `drive` task runs its own command on the car. Edit it too. It can launch a different file than `go` (for example a car launch file with the car's frame names):
 
 ```toml
 drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch my_pkg launch.py ttc_thresh:=0.3", depends-on = ["deploy"] }
@@ -370,17 +376,23 @@ extra-package-mappings = [
 env = { CXXFLAGS = "-march=armv8.2-a" }
 ```
 
-Then add it to `[dependencies]` in `pixi.toml`, and add `deps/**` to the `inputs` of the `pack` task:
+Then add it to `[dependencies]` in `pixi.toml`:
 
 ```toml
 ros2-particle-filter = { path = "deps/particle_filter" }
+```
+
+And add `deps/**` to the `inputs` of the `pack` task, so it packs again when the wrapper changes:
+
+```toml
+pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "my_pkg/**", "deps/**"], outputs = [".pack/env/**"] }
 ```
 
 The name must be `ros2-` and the package's name, with `-` instead of `_`. Put it in `[dependencies]`, not in a feature, so the car gets it too.
 
 Note that your own `package.xml` must not list it (no `<depend>particle_filter</depend>`). pixi would look for a `ros-jazzy-particle-filter` package, which doesn't exist, and the build fails.
 
-**particle_filter on the car is built without CUDA**, so set `range_method` to `rm` (or another CPU method) in its config, not `rmgpu`.
+**particle_filter on the car is built without CUDA**, so set `range_method` to `rm` (or another CPU method) in its config. Its default, `rmgpu`, stops with an error on the car.
 
 ### Give the simulator a config file
 
