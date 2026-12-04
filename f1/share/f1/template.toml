@@ -1,0 +1,56 @@
+# The lab's environment and tasks, for your laptop and the car.
+[workspace]
+name = "@NAME@"
+preview = ["pixi-build"]
+channels = [
+  "https://prefix.dev/pixi-build-backends",
+  "https://prefix.dev/conda-forge",
+  "https://prefix.dev/robostack-jazzy",
+]
+platforms = ["linux-64", "linux-aarch64"]
+
+[dependencies]
+@CONDA@ = { path = "@DIR@/package.xml" }
+
+# Your team's settings. Your TA gives you all three. pixi sets them in
+# pixi shell and pixi run.
+[activation.env]
+TEAM = "team1"
+CAR = "vader.local"
+ROS_DOMAIN_ID = "1"
+
+[tasks]
+# Launches your package on your laptop. Arguments after pixi run go are added
+# at the end, e.g. pixi run go speed:=2.0
+go = "ros2 launch @PKG@ launch.py"
+# Packs the lab for the car into .pack/env. See car/pack.sh. pixi skips it when
+# none of the inputs changed. If you add a package, add its directory here.
+pack = { cmd = "bash car/pack.sh", inputs = ["pixi.toml", "pixi.lock", "car/pack.sh", "@DIR@/**"], outputs = [".pack/env/**"] }
+# Sends the lab to $TEAM@$CAR, packing it first if it changed. See
+# car/deploy.sh.
+deploy = { cmd = "bash car/deploy.sh", depends-on = ["pack"] }
+# Deploys, then runs the car's stack and your launch file on the car, in this
+# terminal. Ctrl-C stops both. Keep the command the same as go's.
+drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch @PKG@ launch.py", depends-on = ["deploy"] }
+
+# On your laptop, with the simulator
+[feature.sim]
+platforms = ["linux-64"]
+
+[feature.sim.dependencies]
+ros-jazzy-desktop = "*"
+f1tenth-gym-ros = { git = "https://github.com/iskarian/f1tenth_gym_ros.git", rev = "dev-jazzy-ws", package.build.backend = { name = "pixi-build-ros", version = "*" } }
+
+[feature.sim.pypi-dependencies]
+f1tenth-gym = { git = "https://github.com/iskarian/f1tenth_gym.git", rev = "dev-jax-tracks" }
+
+# On the car
+[feature.car]
+platforms = ["linux-aarch64"]
+
+[feature.car.dependencies]
+ros-jazzy-ros-base = "*"
+
+[environments]
+default = { features = ["sim"] }
+car = { features = ["car"] }

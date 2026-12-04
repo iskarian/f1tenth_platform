@@ -1,0 +1,15 @@
+package:
+  name: f1
+  version: 0.1.0
+source:
+  path: .
+build:
+  noarch: generic
+  script:
+    - install -Dm755 bin/f1 $PREFIX/bin/f1
+    - install -Dm644 -t $PREFIX/share/f1 share/f1/template.toml
+    - install -Dm644 -t $PREFIX/share/f1 share/f1/pack.sh
+    - install -Dm644 -t $PREFIX/share/f1 share/f1/deploy.sh
+requirements:
+  run:
+    - bash

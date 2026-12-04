@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# f1: set up a lab for pixi, the simulator and the car.
+#
+# Only init is here. The other f1 commands are on the f1 branch of this repo.
+
+set -euo pipefail
+
+SHARE=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../share/f1
+
+die() { printf '!! %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    cat <<'EOF'
+usage: f1 init [PKG]
+
+  init [PKG]     Write pixi.toml, car/pack.sh and car/deploy.sh for the
+                 package in PKG (or the first */package.xml).
+EOF
+}
+
+cmd_init() {
+    local dir xml name
+    [ -e pixi.toml ] && die "pixi.toml already exists here. Edit it instead."
+    [ -e car/pack.sh ] && die "car/pack.sh already exists here. Edit it instead."
+    [ -e car/deploy.sh ] && die "car/deploy.sh already exists here. Edit it instead."
+    if [ -n "${1:-}" ]; then
+        dir=${1%/}
+        [ -f "$dir/package.xml" ] || die "$dir/package.xml doesn't exist."
+    else
+        xml=$(compgen -G '*/package.xml' | sort | head -n 1) ||
+            die "There's no */package.xml here. Run f1 init PKG."
+        dir=${xml%/package.xml}
+    fi
+    name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$dir/package.xml" | head -n 1)
+    [ -n "$name" ] || die "$dir/package.xml has no <name>."
+    sed -e "s|@NAME@|$(basename "$PWD")|" -e "s|@DIR@|$dir|g" -e "s|@PKG@|$name|g" \
+        -e "s|@CONDA@|ros-jazzy-${name//_/-}|" "$SHARE/template.toml" >pixi.toml
+    mkdir -p car
+    install -m 755 "$SHARE/pack.sh" car/pack.sh
+    install -m 755 "$SHARE/deploy.sh" car/deploy.sh
+    # .pack is large, and the car gets what git sees, so keep it out of git
+    for d in .pixi/ .pack/; do
+        grep -qxF "$d" .gitignore 2>/dev/null || echo "$d" >>.gitignore
+    done
+    echo "Wrote pixi.toml and car/ for $name. Run pixi install, then commit pixi.toml, pixi.lock, car/ and .gitignore."
+}
+
+case "${1:-}" in
+init) shift; cmd_init "$@" ;;
+-h | --help | help | "") usage ;;
+*) usage >&2; exit 2 ;;
+esac

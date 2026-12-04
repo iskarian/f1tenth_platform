@@ -1,0 +1,11 @@
+[workspace]
+preview = ["pixi-build"]
+channels = ["https://prefix.dev/pixi-build-backends", "https://prefix.dev/conda-forge"]
+platforms = ["linux-64"]
+
+[package]
+name = "f1"
+version = "0.1.0"
+
+[package.build]
+backend = { name = "pixi-build-rattler-build", version = "*" }
