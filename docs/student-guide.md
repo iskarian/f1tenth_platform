@@ -6,7 +6,7 @@ You work on each lab in its own directory, with pixi. You run your lab in the si
 
 <!-- TODO f1: You work on each lab in its own directory, with pixi and one command, `f1`. `f1` runs your lab in the simulator on your laptop, and sends it to the car and runs it there. -->
 
-Note that this course supports Linux. A Mac or WSL may work, but you are on your own.
+Note that this course supports Linux. WSL may work, but you are on your own. macOS isn't supported, since packing a lab for the car needs Linux.
 
 ## Getting started
 
@@ -14,7 +14,7 @@ Your TA gives you a team account, a car, a domain ID, and the team's first passw
 
 Once, before your first lab:
 
-1. Install pixi from [the pixi installation page](https://pixi.prefix.dev/latest/installation/).
+1. Install pixi from [the pixi installation page](https://pixi.prefix.dev/latest/installation/). You also need `git` and `ssh`, which most Linux systems already have.
 
 2. If you don't have an SSH key yet, make one:
    
@@ -239,13 +239,13 @@ Your laptop must be on the same Wi-Fi network as the car. Run these in the lab d
 
 2. Turn on the controller: press the PS button until its light comes on. It's connected to the car when the light stops flashing and stays solid.
 
-3. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](../README.md#driving-controls).
+3. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](#driving-controls).
 
-4. When you're done, press Ctrl-C. This stops your nodes and the stack, and frees the car for other teams. Losing the connection does the same.
+4. When you're done, press Ctrl-C. This stops your nodes and the stack, and frees the car for other teams. Losing the connection does the same, within about a minute.
 
 To send your lab without running it, use `pixi run deploy`.
 
-- **Sending your lab replaces what your team had on the car.** Each team has one place on the car, and the last one sent wins, from any lab and any teammate.
+- **Sending your lab replaces what your team had on the car.** Each team has one place on the car, and the last one sent wins, from any lab and any teammate. While anyone is driving the car, including a teammate, `deploy` and `drive` stop without sending anything.
 - Commands on the car run in `f1/lab`, so relative paths like `config/fast.yaml` work the same as on your laptop. The car gets every file git sees (tracked files, and new files that aren't ignored).
 - `drive` runs its own command on the car, not your `go` task. See [Change what `go` runs](#change-what-go-runs).
 
@@ -264,9 +264,17 @@ To send your lab without running it, use `pixi run deploy`.
 - If you forget, everything stops 10 minutes after your last `f1` command finishes.
 -->
 
+### Driving controls
+
+With the stack running and a controller paired:
+
+- **Hold L1** and use the sticks to drive by hand.
+- **Hold R1** to let the car follow commands on `/drive`. Let go to stop.
+- If both are held, the controller takes priority.
+
 ### Sharing a car
 
-One team uses a car at a time. If another team is using the car, `pixi run drive` tells you and stops. Try again when they're done, or use another car. If nobody is using it and it stays taken, ask a TA to restart it.
+One team uses a car at a time. If someone is using the car (another team, or a teammate), `pixi run deploy` and `pixi run drive` tell you and stop, before sending anything. Try again when they're done, or use another car. If nobody is using it and it stays taken, ask a TA to restart it.
 
 <!-- TODO f1:
 If another team has it, `f1` tells you who.
@@ -288,7 +296,7 @@ If you see no topics from the car, check your laptop's firewall. ROS 2 needs the
 
 ## Extras
 
-All the commands, run in the lab directory. In a pixi shell, you can leave out `pixi run` for everything but the tasks (`go`, `pack`, `deploy`, and `drive`).
+All the commands, run in the lab directory. In a pixi shell, you can leave out `pixi run` for everything but the tasks (`go`, `rviz`, `pack`, `deploy`, and `drive`).
 
 | Command                                                     | What it does                                  |
 | ----------------------------------------------------------- | --------------------------------------------- |
@@ -343,8 +351,6 @@ Add it to your package's `package.xml`, as in any ROS package, with the package'
 ```
 
 **List everything your code imports in `package.xml`.** The car only has what you list, so a missing dependency fails there with `ModuleNotFoundError`. `pixi run go` uses the same packages as the car, so if it runs on your laptop, it will run on the car.
-
-After you change a dependency (in `package.xml`, or in a wrapper such as `tools/particle_filter/pixi.toml`), run `pixi update` so `pixi.lock` picks up the change, then commit `pixi.lock`. Otherwise pixi may keep the versions it locked before.
 
 If pixi says it can't find a package for a rosdep key, check the key's spelling on [the rosdep key lists](https://github.com/ros/rosdistro/tree/master/rosdep), then ask your TA.
 
