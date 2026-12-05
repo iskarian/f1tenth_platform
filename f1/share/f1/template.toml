@@ -39,6 +39,8 @@ platforms = ["linux-64"]
 
 [feature.sim.dependencies]
 ros2-desktop = "*"
+# pixi run deploy sends the lab with rsync
+rsync = "*"
 f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev = "dev-jazzy", package.build.backend = { name = "pixi-build-ros", version = "*" } }
 
 [feature.sim.pypi-dependencies]

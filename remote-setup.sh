@@ -68,6 +68,8 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
         die "TEAMS entry '$entry' is not car:username:ROS_DOMAIN_ID."
     [[ $t_id =~ ^[0-9]+$ ]] && [ "$((10#$t_id))" -le 100 ] ||
         die "ROS_DOMAIN_ID in TEAMS entry '$entry' must be a number from 0 to 100."
+    [ "$t_user" != "$CAR_ADMIN" ] ||
+        die "TEAMS entry '$entry' uses the admin account, $CAR_ADMIN. Give the team its own username."
     [[ $t_user =~ ^[a-z_][a-z0-9_-]*$ ]] ||
         die "'$t_user' in TEAMS entry '$entry' is not a valid username. Use lowercase letters, digits, _ and -."
     t_id=$((10#$t_id))
@@ -79,8 +81,10 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     user_seen[$t_user]=$entry
     [ "$t_car" != "$CAR" ] || car_teams=$((car_teams + 1))
 done
+# Setup deletes team accounts missing from TEAMS, so a misspelled car name
+# would delete every team on this car. An empty TEAMS=() is fine.
 [ "$car_teams" -gt 0 ] || [ "${#user_seen[@]}" -eq 0 ] ||
-    printf 'TEAMS has no accounts for %s. Check the spelling in config.\n' "$CAR"
+    die "TEAMS has no accounts for $CAR, so setup would delete every team account on it. Check the car names in TEAMS."
 
 # ---- Find the car -----------------------------------------------------------
 # Use only IPv4 and map all possible addresses for a car to one known_hosts entry
@@ -142,7 +146,7 @@ cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
         --platform linux-aarch64 --create-executable -o packed.sh)
 # ---- END WORKAROUND ----------------------------------------------------------
 
-# Students' f1 ready sends a pack directory, which needs pixi-unpack on the car
+# Students' pixi run deploy sends a pack directory, which needs pixi-unpack on the car
 UNPACK_BIN="$UNPACK_CACHE/pixi-unpack-$PIXI_PACK_VERSION"
 if [ ! -x "$UNPACK_BIN" ]; then
     curl -fsSL -o "$UNPACK_BIN.part" \
@@ -160,6 +164,8 @@ SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh --unpack $REM
     { setup-controller; echo 'System-level configuration changes (including wifi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
+    ! car 'tmux has-session -t f1setup' 2>/dev/null ||
+        die "A setup session is still open on $CAR. Run ssh $TARGET, then tmux attach -t f1setup to see it, or tmux kill-session -t f1setup to close it."
     printf 'Note that setup keeps going if the connection drops. Run ssh %s, then tmux attach -t f1setup.\n' "$TARGET"
     car -t "tmux new-session -A -s f1setup $(printf '%q' "$SETUP_CMD; read -r -p 'Press Enter to close. '")"
 else

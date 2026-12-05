@@ -24,5 +24,20 @@ if [ -f "$ros_env" ]; then
     source "$ros_env"
 fi
 
+# One team at a time. f1-run passes the car's lock on fd 9, and holds it.
+# Run alone, f1-stack takes the lock itself, and holds it until it exits.
+LOCK=/run/lock/f1tenth.lock
+if [ "$(readlink /proc/$$/fd/9 2>/dev/null)" != "$LOCK" ]; then
+    if [ ! -e "$LOCK" ]; then
+        echo "!! This car's lock file is missing. Ask a TA to re-run the setup." >&2
+        exit 1
+    fi
+    exec 9<"$LOCK"
+fi
+if ! flock -n 9; then
+    echo "!! Someone is using the car. Try again when they're done." >&2
+    exit 1
+fi
+
 source "$STACK_HOME/activate.sh"
 exec ros2 launch f1tenth_stack bringup_launch.py "$@"

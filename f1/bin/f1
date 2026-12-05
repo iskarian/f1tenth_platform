@@ -42,7 +42,10 @@ cmd_init() {
     mkdir -p tools
     install -m 755 "$SHARE/pack.sh" tools/pack.sh
     install -m 755 "$SHARE/deploy.sh" tools/deploy.sh
-    # .pack is large, and the car gets what git sees, so keep it out of git
+    # .pack is large, and the car gets what git sees, so keep it out of git.
+    # A .gitignore without a final newline gets one first, so the entries go
+    # on lines of their own.
+    if [ -s .gitignore ] && [ -n "$(tail -c 1 .gitignore)" ]; then echo >>.gitignore; fi
     for d in .pixi/ .pack/; do
         grep -qxF "$d" .gitignore 2>/dev/null || echo "$d" >>.gitignore
     done

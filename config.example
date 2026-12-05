@@ -3,7 +3,10 @@
 # Copy this file to "config" and edit it there.
 
 # ---- Wi-Fi -------------------------------------------------------------
-# WPA/WPA2 only
+# WPA/WPA2 only. The setup is declarative: an empty WIFI_SSID means the car
+# has no Wi-Fi network. Setup removes the one it had (including the first-time
+# setup wizard's), so after the next reboot the car is reachable only over
+# USB-C.
 WIFI_SSID="CHANGE_ME"
 WIFI_PASS="CHANGE_ME"
 

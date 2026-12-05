@@ -22,7 +22,7 @@ case "${1:-}" in
 esac
 
 if [ ! -f "$F1/activate.sh" ] || [ ! -d "$F1/lab" ]; then
-    die "Nothing is deployed on this car. Run pixi run deploy TEAM@CAR on your laptop."
+    die "Nothing is deployed on this car. Run pixi run deploy on your laptop."
 fi
 
 # One team at a time. Hold the car's lock for the whole run. The children
@@ -30,7 +30,7 @@ fi
 [ -e "$LOCK" ] || die "This car's lock file is missing. Ask a TA to run remote-setup.sh."
 exec 9<"$LOCK"
 flock -n 9 ||
-    die "Another team is using the car. Try again when they're done, or use another car."
+    die "Someone is using the car (another team, or a teammate). Try again when they're done, or use another car."
 
 # Stop both, and wait for them. ros2 launch only shuts down cleanly on SIGINT,
 # so on a dropped connection (SIGHUP) or a SIGTERM, send SIGINT to the whole

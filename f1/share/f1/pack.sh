@@ -5,8 +5,8 @@
 # pixi run deploy and pixi run drive run it for you when the lab has changed.
 # tools/deploy.sh sends the result to the car.
 #
-# It has to work on Linux, WSL and macOS: bash 3.2, BSD sed and grep, no
-# GNU-only options.
+# It has to work on Linux and WSL. macOS isn't supported: pixi-build has no
+# cross-compilers from macOS to the car.
 #
 # WORKAROUND: pixi-pack can't pack a lab's own packages yet. Once it can,
 # replace this whole script with:

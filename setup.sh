@@ -49,7 +49,8 @@ usermod -a -G dialout,input "$CAR_ADMIN"
 # Add admin to SUDOERS
 echo "$CAR_ADMIN ALL=(ALL) NOPASSWD: ALL" | install -m 440 /dev/stdin /etc/sudoers.d/f1tenth-admin
 
-# New accounts join the hardware groups, plus student (team accounts).
+# New accounts join the hardware groups. Only team accounts join student
+# (below), since setup.sh deletes student members missing from TEAMS.
 groupadd -f student
 install -m 644 "${SCRIPT_DIR}"/conf/adduser/adduser.conf /etc/adduser.conf
 
@@ -89,7 +90,7 @@ systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
 install -D -m 644 -t /etc/ssh/sshd_config.d "${SCRIPT_DIR}"/conf/sshd_config.d/f1tenth.conf
 sshd -t
 systemctl reload ssh
-# pixi run deploy (and f1 ready) send a team's environment as a pixi-pack
+# pixi run deploy sends a team's environment as a pixi-pack
 # directory
 install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
 
