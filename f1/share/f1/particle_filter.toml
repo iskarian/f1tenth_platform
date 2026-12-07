@@ -1,4 +1,4 @@
-# particle_filter from upstream git, built by pixi for the laptop and the car.
+# particle_filter from upstream git
 # The lab uses it once the ros2-particle-filter line in its pixi.toml is
 # uncommented. See "Use a ROS package from git" in the student guide.
 [package.build]

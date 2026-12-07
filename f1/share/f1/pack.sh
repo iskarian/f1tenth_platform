@@ -27,7 +27,7 @@ cd "$(dirname "$0")/.."
 PIXI_PACK_VERSION=0.7.12
 OUT=.pack
 
-# The lab's packages, from the path dependencies in pixi.toml. A path is
+# Gather the lab's packages from the path dependencies in pixi.toml. A path is
 # either a package.xml or a directory with a pixi.toml (such as a wrapper for
 # a package from git). Paths can't have spaces.
 pkgs=$(grep -v '^[[:space:]]*#' pixi.toml | sed -n 's/.*{ path = "\([^"]*\)".*/\1/p')

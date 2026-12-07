@@ -430,7 +430,7 @@ This is what a team's commands do on the car, for when you need to debug a team'
 - **Each team's `ROS_DOMAIN_ID`** is in `/etc/f1tenth/ros-env/TEAM`. It is owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` and `f1-run` read it directly. **`ssh vader 'cmd'` is not a login shell, so it does not set `ROS_DOMAIN_ID`.** Commands run through `f1-run` get it.
 - **`pixi run deploy`** sends the team's lab to `~/f1` on the car:
   - `~/f1/pack` is the packed environment.
-  - `~/f1/env` and `~/f1/activate.sh` are the unpacked environment. Unpacking takes a while, so deploy only unpacks again when the pack changed, or when an earlier deploy stopped before unpacking.
+  - `~/f1/env` and `~/f1/activate.sh` are the unpacked environment. Deploy unpacks them again every time. pixi-unpack keeps a cache in `~/f1/pack`, so an unchanged pack unpacks in about 4s.
   - `~/f1/lab` is the lab's files, as git sees them. Deploy replaces it every time, so files the team deleted don't stick around.
   
   Deploy sends nothing while someone is using the car, and it holds the car's lock while it unpacks and replaces the lab.

@@ -1,4 +1,4 @@
-# The lab's environment and tasks, for your laptop and the car.
+# The lab's environment and tasks.
 [workspace]
 name = "@NAME@"
 preview = ["pixi-build"]
@@ -25,15 +25,13 @@ ROS_DOMAIN_ID = "1"
 # Packs the lab for the car into .pack/env. See tools/pack.sh. pixi skips it when
 # none of the inputs changed. If you add a package, add its directory here.
 pack = { cmd = "bash tools/pack.sh", inputs = ["pixi.toml", "pixi.lock", "tools/**", "@DIR@/**"], outputs = [".pack/env/**"] }
-# Sends the lab to $TEAM@$CAR, packing it first if it changed. See
-# tools/deploy.sh.
+# Sends the lab to $TEAM@$CAR, packing it first if it changed.
 deploy = { cmd = "bash tools/deploy.sh", depends-on = ["pack"] }
 # Deploys, then runs the car's stack and your launch file on the car, in this
-# terminal. Ctrl-C stops both. Use the car's launch file here, which may
-# differ from the one go uses.
+# terminal. Ctrl-C stops both. 
 drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch @PKG@ launch.py", depends-on = ["deploy"] }
 
-# On your laptop, with the simulator.
+# Laptop environment --------------------------------------------------------
 [feature.sim]
 platforms = ["linux-64"]
 
@@ -47,12 +45,12 @@ f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev 
 f1tenth-gym = { git = "https://github.com/f1tenth/f1tenth_gym.git", rev = "dev-jax" }
 
 [feature.sim.tasks]
-# Starts RViz in the background with the lab's layout. Its output goes to
-# .pixi/rviz.log.
+# Starts RViz in the background with the lab's layout.
 rviz = "setsid -f rviz2 -d config/lab.rviz &>.pixi/rviz.log"
 
-# On the car. Your laptop has it too, so go runs your code with the same
-# packages as the car.
+# Car environment -----------------------------------------------------------
+# This environment includes aarch64 for the car and linux-64 for your laptop,
+# so you test the same thing that you send to the car.
 [feature.car]
 platforms = ["linux-64", "linux-aarch64"]
 
@@ -62,7 +60,7 @@ ros2-ros-base = "*"
 [feature.car.tasks]
 # Launches your package on your laptop, in the car environment (ROS base and
 # what your package.xml lists, as on the car). Arguments after pixi run go
-# are added at the end, e.g. pixi run go speed:=2.0
+# are added at the end, e.g. pixi run go speed:=2.0 or you can add them here.
 go = "ros2 launch @PKG@ launch.py"
 
 [environments]

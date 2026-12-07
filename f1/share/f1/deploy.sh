@@ -43,15 +43,8 @@ on_car 'exec 9</run/lock/f1tenth.lock && { flock -n 9 || exit 3; } &&
 
 echo "==> Sending the lab to $TEAM@$host."
 
-# 1. The environment. Unpacking takes a while, so it's only unpacked when the
-#    pack changed or it isn't there yet (a new car, or a teammate's account).
-#    f1/unpack-needed stays on the car from before the pack is sent until
-#    it's unpacked, so a deploy that stops in between unpacks the next time.
-#    pixi-unpack leaves a cache in f1/pack, so keep it, or every deploy
-#    would count as a change.
-changed=$(rsync -an --delete --filter='P cache/' --itemize-changes .pack/env/ "$car:f1/pack/" |
-    grep -E '^(<|>|\*deleting)' || true)
-[ -z "$changed" ] || on_car 'touch f1/unpack-needed'
+# 1. The environment. pixi-unpack leaves a cache in f1/pack, so keep it, or
+#    every unpack starts from scratch (about 15s instead of 4s).
 rsync -a --delete --filter='P cache/' .pack/env/ "$car:f1/pack/"
 
 # 2. The lab's files, as git sees them, so the car has your launch files and
@@ -60,17 +53,15 @@ rsync -a --delete --filter='P cache/' .pack/env/ "$car:f1/pack/"
 git ls-files -co --exclude-standard | rsync -a --files-from=- . "$car:f1/lab.new/"
 
 # 3. Unpack and swap in the lab while holding the car's lock, so nobody
-#    starts driving halfway through.
+#    starts driving halfway through. It unpacks every time, since an
+#    unchanged pack unpacks from the cache.
 on_car 'bash -s' <<'EOF'
 set -e
 exec 9</run/lock/f1tenth.lock
 flock -n 9 || exit 3
-if [ -e f1/unpack-needed ] || [ ! -f f1/activate.sh ]; then
-    echo "==> Unpacking the environment on $(hostname)."
-    rm -rf f1/env f1/activate.sh
-    pixi-unpack f1/pack -o f1
-    rm -f f1/unpack-needed
-fi
+echo "==> Unpacking the environment on $(hostname)."
+rm -rf f1/env f1/activate.sh
+pixi-unpack f1/pack -o f1
 rm -rf f1/lab
 mv f1/lab.new f1/lab
 EOF
