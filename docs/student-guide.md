@@ -111,7 +111,7 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
    
    This activates the lab's environment in your terminal, so `ros2`, `rviz2` and your packages are on your `PATH`, and your team's settings are set. The rest of this guide runs commands in a pixi shell. Type `exit` to leave it.
    
-   You can also run any command in a one-time pixi shell with `pixi run`, for example `pixi run rviz2`. Each new terminal needs its own `pixi shell` (or `pixi run`).
+   You can also run any command in a one-time pixi shell with `pixi run`, for example `pixi run rviz2`. Each new terminal needs its own `pixi shell` (or `pixi run`). To have your editor see the environment too, see [Use an editor with the lab's environment](#use-an-editor-with-the-labs-environment).
 
 The starter comes with:
 
@@ -322,6 +322,56 @@ All the commands, run in the lab directory. In a pixi shell, you can leave out `
 | `f1 stop`         | Stop the `go` task on the car. The stack keeps running.                    |
 | `f1 stop-all`     | Stop the `go` task and the stack, and free the car for other teams.        |
 -->
+
+### Use an editor with the lab's environment
+
+Your editor needs the lab's environment to find `rclpy`, your messages, and your other packages. Without it, the editor marks every ROS import as missing, and it can't complete or look them up. Use the `default` environment (`.pixi/envs/default`), which has everything the car environment has, plus the simulator. Run `pixi install` first, so it exists.
+
+The quickest way is to start the editor from a pixi shell, so it inherits the environment:
+
+```shell
+pixi shell
+code .
+```
+
+If VS Code or PyCharm is already running, this opens a window in the running editor, which doesn't see the environment. Quit it first. If `pixi shell` doesn't activate the environment (for example, your `~/.bashrc` starts another shell), see [Shell](https://pixi.prefix.dev/latest/advanced/pixi_shell/) for `pixi shell-hook` instead.
+
+To set up your editor once instead, so it finds the environment however you start it:
+
+- **VS Code:** The [Python extension](https://marketplace.visualstudio.com/items?itemName=ms-python.python) finds the environment in `.pixi` on its own. If it doesn't, run *Python: Select Interpreter* from the Command Palette, and choose `.pixi/envs/default/bin/python`. See [VSCode](https://pixi.prefix.dev/latest/integration/editor/vscode/).
+- **PyCharm (and other JetBrains IDEs):** PyCharm doesn't support pixi yet, so add the `pixi-pycharm` shim to the lab's `sim` feature (not to `[dependencies]`, which the car gets too):
+  
+  ```shell
+  pixi add --feature sim pixi-pycharm
+  ```
+  
+  Then open *Add Python Interpreter*, choose *Conda Environment*, and set *Conda Executable* to the path this prints:
+  
+  ```shell
+  pixi run 'echo $CONDA_PREFIX/libexec/conda'
+  ```
+  
+  Each lab has its own shim, so set this again for each lab. Mark `.pixi` as excluded (right-click it, then *Mark Directory as* → *Excluded*), so PyCharm doesn't index the whole environment. Don't add or remove packages from PyCharm. Edit `package.xml` instead (see [Add a dependency](#add-a-dependency)). See [JetBrains](https://pixi.prefix.dev/latest/integration/editor/jetbrains/) for screenshots, and for a way without the shim.
+- **Zed:** Zed supports pixi on its own. If it hasn't picked the lab's environment, choose `default` in its environment selector. See [Zed](https://pixi.prefix.dev/latest/integration/editor/zed/).
+
+#### With direnv
+
+[direnv](https://direnv.net/) activates the lab's environment whenever you `cd` into the lab, so you don't need `pixi shell`. Editors with direnv support use it too. VS Code has the [direnv extension](https://marketplace.visualstudio.com/items?itemName=mkhl.direnv), JetBrains IDEs have the [Direnv plugin](https://plugins.jetbrains.com/plugin/15285-direnv-integration), and Zed supports it on its own.
+
+1. Install direnv, and hook it into your shell (see [Setup](https://direnv.net/docs/hook.html)):
+   
+   ```shell
+   pixi global install direnv
+   ```
+
+2. In the lab directory, tell direnv to use the lab's environment:
+   
+   ```shell
+   echo 'layout pixi' > .envrc
+   direnv allow
+   ```
+
+**When `pixi.toml` or `pixi.lock` changes (for example after `git pull`), direnv stops until you run `direnv allow` again.** Activating an environment can run code, so look at the change first. See [Direnv](https://pixi.prefix.dev/latest/integration/third_party/direnv/).
 
 ### Change what `go` runs
 
