@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# ######## Jetson Setup ########
+# ######## Car setup (run on the car) ########
 #
 # remote-setup.sh copies this repo to the car and runs this there with sudo.
-# Please keep this script idempotent.
+# Keep this script idempotent.
 #
 
 set -euo pipefail
@@ -40,13 +40,13 @@ WIFI_TEMPLATE=/usr/local/share/f1tenth_platform/10-wifi.yaml
 # shellcheck source=config.example
 source "${SCRIPT_DIR}/config"
 
-# Prevent unnecessary cron tasks from causing lag spikes
+# Prevent unnecessary cron tasks from causing lag spikes.
 chmod -x /etc/cron.*/man-db 2>/dev/null || true
 
 # Add the admin to dialout (VESC) and input (joysticks).
 usermod -a -G dialout,input "$CAR_ADMIN"
 
-# Add admin to SUDOERS
+# Add the admin to SUDOERS.
 echo "$CAR_ADMIN ALL=(ALL) NOPASSWD: ALL" | install -m 440 /dev/stdin /etc/sudoers.d/f1tenth-admin
 
 # New accounts join the hardware groups. Only team accounts join student
@@ -90,11 +90,8 @@ systemd-tmpfiles --create /etc/tmpfiles.d/f1tenth.conf
 install -D -m 644 -t /etc/ssh/sshd_config.d "${SCRIPT_DIR}"/conf/sshd_config.d/f1tenth.conf
 sshd -t
 systemctl reload ssh
-# pixi run deploy sends a team's environment as a pixi-pack
-# directory
-install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
 
-# Remove unused student accounts (deletes home directories)
+# Remove unused student accounts (deletes home directories).
 IFS=, read -r -a members <<<"$(getent group student | cut -d: -f4)"
 for m in "${members[@]}"; do
     if [ -n "$m" ] && [ -z "${team_ids[$m]+x}" ]; then deluser --remove-home "$m"; fi
@@ -112,24 +109,27 @@ install -D -m 644 "${SCRIPT_DIR}"/conf/netplan/10-wifi.yaml "$WIFI_TEMPLATE"
 systemctl mask NetworkManager.service NetworkManager-wait-online.service
 rm -f /etc/netplan/90-NM-*.yaml
 
+install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/01-netcfg.yaml
 if [ -n "${WIFI_SSID:-}" ]; then
-    install -m 600 -t /etc/netplan "${SCRIPT_DIR}"/conf/netplan/01-netcfg.yaml
     # shellcheck disable=SC2016 # envsubst gets the variable names
     WIFI_SSID=$WIFI_SSID WIFI_PASS=${WIFI_PASS:-} envsubst '$WIFI_SSID $WIFI_PASS' <"$WIFI_TEMPLATE" |
         install -m 600 /dev/stdin /etc/netplan/10-wifi.yaml
-    netplan generate
+else
+    rm -f /etc/netplan/10-wifi.yaml
 fi
+netplan generate
 
-# Set tty login as default (we're removing desktop environment)
+# Boot to a text login, since the desktop environment is removed.
 systemctl set-default multi-user.target
 
 # Mask these unconfigured services. L4T USB mode runs dhcpd itself.
 systemctl mask --now dnsmasq.service isc-dhcp-server.service isc-dhcp-server6.service
 
-# Remove graphical environment (needs no internet)
+# Remove the desktop environment (needs no internet).
 purge_installed ubuntu-desktop gdm3 snapd \
                 'gnome-*' 'nautilus*' 'firefox*' 'thunderbird*' 'libreoffice*'
-# Package installs, and an upgrade to the latest minor release
+
+# Install packages and upgrade, if the car has internet.
 if timeout 5 bash -c ': </dev/tcp/ports.ubuntu.com/80' 2>/dev/null; then
     apt-get update
     apt-get install --show-progress -y fwupd curl wget nano vim evtest tmux
@@ -140,12 +140,17 @@ fi
 apt-get clean
 
 # ---- Car stack ---------------------------------------------------------
-# Unpack in place, since activate.sh (which f1-stack sources) holds absolute paths.
+# Unpack in place, since activate.sh (which f1-stack sources) holds
+# absolute paths.
 STACK_HOME=/opt/f1tenth-unlv
 install -m 755 -t /usr/local/bin "${SCRIPT_DIR}"/bin/f1-stack "${SCRIPT_DIR}"/bin/f1-run
 rm -rf "$STACK_HOME"
 install -d -m 755 "$STACK_HOME"
 bash "$STACK_PACK" --output-directory "$STACK_HOME" --shell bash
 
+# pixi run deploy sends a team's environment as a pixi-pack directory.
+install -m 755 "$UNPACK_BIN" /usr/local/bin/pixi-unpack
+
 # TODO:
-#  - maxn super: cat /etc/nvpmodel.conf; sudo nvpmodel -m <mode>
+#  - maxn super: see /etc/nvpmodel.conf.
+#    Then run sudo nvpmodel -m <mode>.

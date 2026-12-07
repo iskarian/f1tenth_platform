@@ -18,14 +18,15 @@ if [ ! -f "$STACK_HOME/activate.sh" ]; then
     exit 1
 fi
 
-# Read per-user ROS environment, since this isn't a login shell
+# Read the per-user ROS environment, since this isn't a login shell.
 ros_env=/etc/f1tenth/ros-env/$(id -un)
 if [ -f "$ros_env" ]; then
     source "$ros_env"
 fi
 
 # Hold a global lock until this process and every child exits.
-# This script may be called by f1-run, which takes the lock first, so let f1-run hold it.
+# This script may be called by f1-run, which takes the lock first, so let
+# f1-run hold it.
 LOCK=/run/lock/f1tenth.lock
 if [ "$(readlink /proc/$$/fd/9 2>/dev/null)" != "$LOCK" ]; then
     if [ ! -e "$LOCK" ]; then

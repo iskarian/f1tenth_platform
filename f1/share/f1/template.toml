@@ -30,16 +30,16 @@ pack = { cmd = "bash tools/pack.sh", inputs = ["pixi.toml", "pixi.lock", "tools/
 deploy = { cmd = "bash tools/deploy.sh", depends-on = ["pack"] }
 # Deploys, then runs the car's stack and your launch file on the car, in this
 # terminal. Ctrl-C stops both. Use the car's launch file here, which may
-# differ from go's.
+# differ from the one go uses.
 drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch @PKG@ launch.py", depends-on = ["deploy"] }
 
-# On your laptop, with the simulator
+# On your laptop, with the simulator.
 [feature.sim]
 platforms = ["linux-64"]
 
 [feature.sim.dependencies]
 ros2-desktop = "*"
-# pixi run deploy sends the lab with rsync
+# pixi run deploy sends the lab with rsync.
 rsync = "*"
 f1tenth-gym-ros = { git = "https://github.com/f1tenth/f1tenth_gym_ros.git", rev = "dev-jazzy", package.build.backend = { name = "pixi-build-ros", version = "*" } }
 
@@ -60,9 +60,9 @@ platforms = ["linux-64", "linux-aarch64"]
 ros2-ros-base = "*"
 
 [feature.car.tasks]
-# Launches your package on your laptop, in the car environment: ROS base and
-# what your package.xml lists, as on the car. Arguments after pixi run go are
-# added at the end, e.g. pixi run go speed:=2.0
+# Launches your package on your laptop, in the car environment (ROS base and
+# what your package.xml lists, as on the car). Arguments after pixi run go
+# are added at the end, e.g. pixi run go speed:=2.0
 go = "ros2 launch @PKG@ launch.py"
 
 [environments]

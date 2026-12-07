@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Packs this lab for the car into .pack/env.
+# Pack this lab for the car into .pack/env.
 # Run it with: pixi run pack
 #
 # pixi run deploy and pixi run drive run it for you when the lab has changed.
 # tools/deploy.sh sends the result to the car.
 #
-# It has to work on Linux and WSL. macOS isn't supported: pixi-build has no
-# cross-compilers from macOS to the car.
+# It has to work on Linux and WSL. macOS isn't supported, because pixi-build
+# has no cross-compilers from macOS to the car.
 #
 # WORKAROUND: pixi-pack can't pack a lab's own packages yet. Once it can,
 # replace this whole script with:
@@ -41,9 +41,9 @@ mkdir "$OUT"
 # shellcheck disable=SC2086 # split on purpose
 pixi publish -t linux-aarch64 --target-channel "$PWD/$OUT/release" --path $pkgs
 
-# 2. The car's manifest: path dependencies become "*", and every platforms
-#    line becomes the car's platform only. Without the second, adding the
-#    local channel re-solves linux-64, where it has no builds.
+# 2. Write the car's manifest. Path dependencies become "*", and every
+#    platforms line becomes the car's platform only. Without the second,
+#    adding the local channel re-solves linux-64, where it has no builds.
 sed -e 's/{ path = .* }/"*"/' \
     -e 's/^platforms = .*/platforms = ["linux-aarch64"]/' \
     pixi.toml >"$OUT/pixi.toml"

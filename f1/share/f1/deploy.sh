@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sends this lab to the car, as TEAM@CAR from [activation.env] in pixi.toml.
+# Send this lab to the car, as TEAM@CAR from [activation.env] in pixi.toml.
 # Run it with:
 #   pixi run deploy
 # pixi runs pack first, and pack skips itself when the lab hasn't changed.

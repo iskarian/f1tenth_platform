@@ -13,7 +13,7 @@ die() { printf '!! %s\n' "$*" >&2; exit 1; }
 case "${1:-}" in
 "" | -h | --help)
     echo "usage: f1-run COMMAND [ARG]..."
-    echo "Starts the stack, waits $STACK_DELAY s, then runs COMMAND in ~/f1/lab with the"
+    echo "Starts the stack, waits ${STACK_DELAY}s, then runs COMMAND in ~/f1/lab with the"
     echo "deployed environment, e.g."
     echo "  f1-run ros2 launch my_pkg launch.py"
     [ -n "${1:-}" ] || exit 2
@@ -32,8 +32,8 @@ flock -n 9 ||
     die "Someone is using this car. Try again when they're done."
 
 # Stop both on Ctrl-C and wait for them. ros2 launch only shuts down cleanly on
-# SIGINT, so we convert SIGHUP/SIGTERM to SIGINT. After 5s, kill anything that's
-# still running, which closes the lock.
+# SIGINT, so convert SIGHUP and SIGTERM to SIGINT. After 5s, kill anything
+# that's still running, which closes the lock.
 stack='' cmd=''
 stop() {
     trap '' INT TERM HUP
@@ -47,16 +47,16 @@ trap 'stop sent; exit 130' INT
 trap 'stop; exit 129' HUP
 trap 'stop; exit 143' TERM
 
-# Line-buffer both, so their lines interleave cleanly
+# Line-buffer both, so their lines interleave cleanly.
 export PYTHONUNBUFFERED=1
-# Start the stack first, then wait a few seconds for it to start
+# Start the stack first, then wait a few seconds for it to start.
 (trap '' HUP; exec env --default-signal=INT stdbuf -oL -eL f1-stack) &
 stack=$!
-# Sleep/wait in the background so a signal doesn't wait for the sleep to end
+# Sleep/wait in the background, so a signal doesn't wait for the sleep to end.
 sleep "$STACK_DELAY" &
 wait $! || true
 
-# Start the lab. Make sure we're in the lab directory so relative paths work.
+# Start the lab in the lab directory, so relative paths work.
 ros_env=/etc/f1tenth/ros-env/$(id -un)
 (
     set +eu
@@ -70,6 +70,6 @@ ros_env=/etc/f1tenth/ros-env/$(id -un)
 ) &
 cmd=$!
 
-# When either one ends, stop the other
+# When either one ends, stop the other.
 wait -n || true
 stop

@@ -4,8 +4,8 @@
 #
 #   ./remote-setup.sh CAR [--addr ADDRESS]
 #
-# Builds and packs the car stack here, copies it and this repo to the car,
-# and runs setup.sh there. Settings come from ./config (copy it from
+# Build and pack the car stack here, copy it and this repo to the car, and
+# run setup.sh there. Settings come from ./config (copy it from
 # config.example first). Safe to re-run.
 #
 
@@ -26,7 +26,7 @@ usage() {
     exit 2
 }
 
-# ---- Arguments ----------------------------------------------------------
+# ---- Arguments ---------------------------------------------------------
 CAR="" ADDR=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -38,14 +38,14 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$CAR" ] || usage
 
-# ---- Tools on this laptop -------------------------------------------------
+# ---- Tools on this laptop ----------------------------------------------
 command -v pixi >/dev/null ||
     die "pixi isn't installed. Install it from $PIXI_INSTALL_URL"
 for tool in git ssh curl; do
     command -v "$tool" >/dev/null || die "$tool isn't installed."
 done
 
-# ---- Config ---------------------------------------------------------------
+# ---- Config ------------------------------------------------------------
 CONFIG="$SCRIPT_DIR/config"
 [ -f "$CONFIG" ] ||
     die "No config file. Copy config.example to config, edit it, and run this again."
@@ -82,15 +82,15 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     [ "$t_car" != "$CAR" ] || car_teams=$((car_teams + 1))
 done
 # Setup deletes team accounts missing from TEAMS, so a misspelled car name
-# would delete every team on this car. An empty TEAMS=() is fine.
+# would delete every team on the car. An empty TEAMS=() is fine.
 [ "$car_teams" -gt 0 ] || [ "${#user_seen[@]}" -eq 0 ] ||
     die "TEAMS has no accounts for $CAR, so setup would delete every team account on it. Check the car names in TEAMS."
 
-# ---- Find the car -----------------------------------------------------------
-# Use only IPv4 and map all possible addresses for a car to one known_hosts entry
+# ---- Find the car ------------------------------------------------------
+# Use only IPv4, and map all of a car's addresses to one known_hosts entry.
 SSH_OPTS=(-o AddressFamily=inet -o "HostKeyAlias=$CAR" -o ConnectTimeout=10)
 
-# If address wasn't given, check CAR.local first, then the USB-C address
+# If no address was given, try CAR.local first, then the USB-C address.
 if [ -z "$ADDR" ]; then
     for ADDR in "$CAR.local" "$USB_ADDR"; do
         ssh-keyscan -4 -T 3 "$ADDR" >/dev/null 2>&1 && break
@@ -98,8 +98,8 @@ if [ -z "$ADDR" ]; then
 fi
 say "Connecting to $CAR at $ADDR."
 
-# ---- SSH access ---------------------------------------------------------------
-# Set up/verify key-based SSH access for the admin account.
+# ---- SSH access --------------------------------------------------------
+# Set up or check key-based SSH access for the admin account.
 TARGET="$CAR_ADMIN@$ADDR"
 
 car() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
@@ -110,7 +110,7 @@ if [ "$remote_host" != "$CAR" ]; then
     die "$ADDR says its hostname is \"$remote_host\", not \"$CAR\". Check --addr or the car name."
 fi
 
-# ---- Build and pack the stack ---------------------------------------------
+# ---- Build and pack the stack ------------------------------------------
 UNPACK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/f1tenth_platform"
 mkdir -p "$UNPACK_CACHE"
 
@@ -144,9 +144,10 @@ cp "$STACK_SRC/pixi.lock" "$PACK_DIR/"
 (cd "$PACK_DIR" && pixi workspace channel add --no-install --prepend ./release &&
     pixi exec --spec "pixi-pack==$PIXI_PACK_VERSION" pixi-pack \
         --platform linux-aarch64 --create-executable -o packed.sh)
-# ---- END WORKAROUND ----------------------------------------------------------
+# ---- END WORKAROUND ----------------------------------------------------
 
-# Students' pixi run deploy sends a pack directory, which needs pixi-unpack on the car
+# Students' pixi run deploy sends a pack directory, which needs pixi-unpack
+# on the car.
 UNPACK_BIN="$UNPACK_CACHE/pixi-unpack-$PIXI_PACK_VERSION"
 if [ ! -x "$UNPACK_BIN" ]; then
     curl -fsSL -o "$UNPACK_BIN.part" \
@@ -154,14 +155,14 @@ if [ ! -x "$UNPACK_BIN" ]; then
     chmod 755 "$UNPACK_BIN.part" && mv "$UNPACK_BIN.part" "$UNPACK_BIN"
 fi
 
-# ---- Copy to the car and run setup.sh --------------------------------------
+# ---- Copy to the car and run setup.sh ----------------------------------
 REMOTE_DIR=$(car 'mktemp -d /tmp/f1tenth_platform.XXXXXX')
 say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/"
 
-# use tmux (if available) to persist setup in case connection drops
+# Use tmux (if available), so setup keeps going if the connection drops.
 SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh --unpack $REMOTE_DIR/$(basename "$UNPACK_BIN") && echo 'Setup complete.' &&
-    { setup-controller; echo 'System-level configuration changes (including wifi) will apply after reboot.'; }"
+    { setup-controller; echo 'System-level configuration changes (including Wi-Fi) will apply after reboot.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     ! car 'tmux has-session -t f1setup' 2>/dev/null ||

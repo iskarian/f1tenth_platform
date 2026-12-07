@@ -1,5 +1,5 @@
 # Automatically installed by f1tenth_platform
-# Keeps only the renderer, replacing the first-boot wizard's Wi-Fi.
+# Keeps only the renderer, replacing the first-time setup wizard's Wi-Fi.
 
 network:
   version: 2

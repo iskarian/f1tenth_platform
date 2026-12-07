@@ -48,7 +48,7 @@ while :; do
     done
     printf '==> Pairing with controller %s.\n' "$mac"
 
-    # Pair can fail for weird reasons, so only check the last command's value
+    # Pair can fail even if the device is fine, so only check the last command.
     bluetoothctl --agent NoInputNoOutput pair "$mac"
     bluetoothctl trust "$mac"
     if bluetoothctl connect "$mac"; then

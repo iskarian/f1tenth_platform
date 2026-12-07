@@ -10,15 +10,15 @@ branch = "jazzy-rmgpu"
 
 [package.build.config]
 distro = "jazzy"
-# rosdep keys that pixi doesn't know yet
+# rosdep keys that pixi doesn't know yet.
 extra-package-mappings = [
   { cython3 = { conda = ["cython"] } },
   { python3-dev = { conda = ["python"] } },
 ]
 
 # range_libc's CMakeLists.txt adds -march=native, which the car's compiler
-# rejects when it builds on your laptop. The last -march wins. CUDAARCHS is
-# the car's GPU (Orin).
+# rejects when it builds on your laptop. The last -march wins. CUDAARCHS 87
+# is the car's GPU (Orin).
 [package.build.target.linux-aarch64.config]
 env = { CXXFLAGS = "-march=armv8.2-a", CUDAARCHS = "87" }
 
