@@ -1,14 +1,40 @@
-# f1tenth_platform
+# UNLV F1TENTH Platform
 
-This repo sets up and runs the UNLV F1TENTH cars (Jetson Orin Nano) for the autonomous racing course. It has the scripts TAs use to install and configure a car, and the `f1` tool and lab template students use to run their labs in the simulator on their laptops and then on a car. Everything is installed with pixi, so neither the cars nor the students' laptops need a system install of ROS.
+This repository sets up and manages the F1TENTH cars for *CS440: Autonomous Racing* at UNLV. It replaces the old Xavier NX / ROS2 Foxy (end-of-life was June 2023) setup with ROS2 Jazzy (end-of-life is 2029) on the Jetson Orin Nano, and provides a simple roadmap to upgrade to Lyrical.
 
-- **TAs:** [TA guide](docs/ta-guide.md)
-- **Students:** [Student guide](docs/student-guide.md)
+It also provides a simplified workflow for student setup, testing deployment.
 
-## How it fits together
+- **Students:** start with the [student guide](docs/student-guide.md).
+- **TAs:** start with the [TA guide](docs/ta-guide.md).
 
-- `remote-setup.sh` runs on the TA's laptop. It builds the car stack (`f1tenth_system`, from `STACK_REPO` in `config`) for the car with pixi and packs it. Then it copies the pack and this repo to the car and runs `setup.sh` there.
-- `setup.sh` makes the car match `config`. It creates the team accounts from `TEAMS` (each with its own `ROS_DOMAIN_ID`), sets up the Wi-Fi, unpacks the stack to `/opt/f1tenth-unlv`, and installs the car's tools (`f1-stack`, `f1-run`, `wifi-connect`, `setup-controller` and `pixi-unpack`). The car has no pixi.
-- `f1 init` (in `f1/`) sets up a lab with a `pixi.toml` and `tools/`. Students run the lab in the simulator on their laptops with pixi.
-- `pixi run deploy` builds and packs the lab for the car, then sends it to the team's `~/f1` on the car.
-- `pixi run drive` deploys, then runs `f1-run` on the car over ssh. `f1-run` takes the car's lock (one team at a time), starts the stack, then starts the team's launch file.
+## What it does
+
+- **Student setup takes minutes, not hours.** Students install [pixi](https://pixi.prefix.dev), clone the first lab shell, run `pixi shell`, and have a fully-working ROS2 Jazzy environment with native performance, graphics and CUDA support. In the shell, `go` runs their package in a simulator, `deploy` sends their package and its dependencies to the car, and `drive` runs their package on the car.
+- **Reproducible environments.** With `pixi.lock` committed, every team member and every deployment runs the same package versions, without containerization. 
+- **Build on the laptop, run on the car.** `deploy` packs the team's workspace, `rsync`s to the car, unpacks it, and atomically switches them to the new environment. Students spend time on the car racing, not building. Pixi never runs on the car, so the performance is still native.
+- **Declarative provisioning.** One config file describes every car and every team. The setup scripts configure each car from first boot over the USB-C connection (updates, Wi-Fi with automatic rollback, team accounts). The scripts are idempotent, so you just re-run the setup after changing the config.
+- **Sharing a car.** We give each team its own account on the car and a unique `ROS_DOMAIN_ID`, so each team's ROS traffic is isolated. A lock lets only one team onto the car at a time. If a team's connection drops, or they log out, the car automatically frees itself for others within about a minute.
+
+|               | Before                                                                       | After                                                                                  |
+| ------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Compute       | Jetson Xavier NX (end-of-life)                                               | Jetson Orin Nano                                                                       |
+| ROS2          | Foxy                                                                         | Jazzy                                                                                  |
+| Environment   | System-wide install or Docker                                                | RoboStack via pixi, nothing installed system-wide, environments don't touch each other |
+| Visualization | RViz over VNC                                                                | Foxglove or RViz directly on your machine                                              |
+| Deploy        | `scp` > `ssh` > `colon build` > `source install/setup.sh`                    | `pixi run deploy` on your machine                                                      |
+| Drive         | `ssh` > `ros2 launch stack stack_launch.py` > `ros2 launch my_pkg launch.py` | `pixi run drive` on your machine                                                       |
+| Provisioning  | Everything by hand                                                           | `./remote-setup.sh CAR`                                                                |
+
+## Status
+
+Ready for the next offering of CS440.
+
+**Ready for ROS2 Lyrical:** ROS2 Lyrical is [only released with tier 1 support on Ubuntu 26.04](https://docs.ros.org/en/lyrical/Releases/lyrical/supported-platforms.html), and Jetson Linux for the Orin is [only released on Ubuntu 24.04](https://docs.nvidia.com/jetson/archives/r39.2.2/DeveloperGuide/index.html). Normally, using Lyrical on Ubuntu 24.04 would mean compiling from source, but with RoboStack/pixi, upgrading is just as simple as changing `jazzy` to `lyrical`.
+
+## Related
+
+- [f1tenth_system](https://github.com/iskarian/f1tenth_system): car stack installed by `f1tenth_platform`
+- [f1tenth/f1tenth_system](https://github.com/f1tenth/f1tenth_system): the upstream car stack
+- [f1tenth-dev-tools](https://github.com/iskarian/f1tenth-dev-tools): the Docker and Nix simulator tooling I built while taking CS 440; superseded by this
+
+# 
