@@ -52,11 +52,11 @@ CONFIG="$SCRIPT_DIR/config"
 # shellcheck source=config.example
 source "$CONFIG"
 
-[ -n "${CAR_ADMIN:-}" ] || die "CAR_ADMIN is not set in config."
+[ -n "${CAR_ADMIN:-}" ] || die "CAR_ADMIN isn't set in config."
 [ -n "${STACK_REPO:-}" ] && [ -n "${STACK_BRANCH:-}" ] ||
-    die "STACK_REPO or STACK_BRANCH is not set in config."
+    die "STACK_REPO or STACK_BRANCH isn't set in config."
 [ -z "${TEAMS[*]:-}" ] || [ -n "${DEFAULT_TEAM_PASS:-}" ] ||
-    die "DEFAULT_TEAM_PASS is not set in config, but TEAMS has accounts."
+    die "DEFAULT_TEAM_PASS isn't set in config, but TEAMS has accounts."
 
 # Usernames and IDs are unique across cars, since cars can share a network.
 declare -A id_owner=() user_seen=()
@@ -65,13 +65,13 @@ for entry in ${TEAMS[@]+"${TEAMS[@]}"}; do
     [ -n "$entry" ] || continue
     IFS=: read -r t_car t_user t_id t_extra <<<"$entry"
     [ -n "$t_car" ] && [ -n "$t_user" ] && [ -n "$t_id" ] && [ -z "$t_extra" ] ||
-        die "TEAMS entry '$entry' is not car:username:ROS_DOMAIN_ID."
+        die "TEAMS entry '$entry' isn't car:username:ROS_DOMAIN_ID."
     [[ $t_id =~ ^[0-9]+$ ]] && [ "$((10#$t_id))" -le 100 ] ||
         die "ROS_DOMAIN_ID in TEAMS entry '$entry' must be a number from 0 to 100."
     [ "$t_user" != "$CAR_ADMIN" ] ||
         die "TEAMS entry '$entry' uses the admin account, $CAR_ADMIN. Give the team its own username."
     [[ $t_user =~ ^[a-z_][a-z0-9_-]*$ ]] ||
-        die "'$t_user' in TEAMS entry '$entry' is not a valid username. Use lowercase letters, digits, _ and -."
+        die "'$t_user' in TEAMS entry '$entry' isn't a valid username. Use lowercase letters, digits, _ and -."
     t_id=$((10#$t_id))
     [ -z "${id_owner[$t_id]:-}" ] ||
         die "ROS_DOMAIN_ID $t_id is used twice in TEAMS ('${id_owner[$t_id]}' and '$entry')."
@@ -94,7 +94,7 @@ SSH_OPTS=(-o AddressFamily=inet -o "HostKeyAlias=$CAR" -o ConnectTimeout=10)
 if [ -z "$ADDR" ]; then
     for ADDR in "$CAR.local" "$USB_ADDR"; do
         ssh-keyscan -4 -T 3 "$ADDR" >/dev/null 2>&1 && break
-    done || die "Cannot connect to $CAR. Check the connection, or pass --addr ADDRESS."
+    done || die "Can't connect to $CAR. Check the connection, or pass --addr ADDRESS."
 fi
 say "Connecting to $CAR at $ADDR."
 
@@ -161,8 +161,8 @@ say "Copying the setup repo and the stack to $CAR."
 scp -r "${SSH_OPTS[@]}" "$SCRIPT_DIR"/* "$PACK_DIR/packed.sh" "$UNPACK_BIN" "$TARGET:$REMOTE_DIR/"
 
 # Use tmux (if available), so setup keeps going if the connection drops.
-SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh --unpack $REMOTE_DIR/$(basename "$UNPACK_BIN") && echo 'Setup complete.' &&
-    { setup-controller; echo 'System-level configuration changes (including Wi-Fi) will apply after reboot.'; }"
+SETUP_CMD="sudo $REMOTE_DIR/setup.sh --stack $REMOTE_DIR/packed.sh --unpack $REMOTE_DIR/$(basename "$UNPACK_BIN") && echo 'Setup is done.' &&
+    { setup-controller; echo 'Reboot $CAR to apply the Wi-Fi and other system changes.'; }"
 say "Running setup.sh on $CAR."
 if car 'command -v tmux' >/dev/null; then
     ! car 'tmux has-session -t f1setup' 2>/dev/null ||

@@ -58,7 +58,7 @@ cmd_init() {
             mv config/lab.rviz.part config/lab.rviz
         else
             rm -f config/lab.rviz.part
-            printf "Couldn't download the RViz layout. Save it as config/lab.rviz from %s\n" "$RVIZ_URL" >&2
+            printf "!! Couldn't download the RViz layout. Save it as config/lab.rviz from %s\n" "$RVIZ_URL" >&2
         fi
     fi
     echo "Wrote pixi.toml, tools/ and config/lab.rviz for $name. Run pixi install, then commit pixi.toml, pixi.lock, tools/, config/ and .gitignore."

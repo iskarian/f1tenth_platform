@@ -14,11 +14,11 @@ usage() {
 usage: wifi-connect SSID
 
 Join the Wi-Fi network SSID (WPA/WPA2 only). It asks for the password.
-This change is TEMPORARY. At the next reboot, the car goes back to the
-network in config. To change the network for good, edit config on the TA
-laptop and run remote-setup.sh again.
+This change is TEMPORARY. At the next reboot, ${HOSTNAME} goes back to
+the network in config. To change the network for good, edit config on the
+TA laptop and run remote-setup.sh again.
 
-If the car gets no DHCP lease within ${LEASE_TIMEOUT}s, it goes back to the
+If ${HOSTNAME} gets no DHCP lease within ${LEASE_TIMEOUT}s, it goes back to the
 network in config (not to an earlier wifi-connect network).
 EOF
     exit 2

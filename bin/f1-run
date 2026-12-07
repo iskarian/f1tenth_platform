@@ -22,14 +22,14 @@ case "${1:-}" in
 esac
 
 if [ ! -f "$F1/activate.sh" ] || [ ! -d "$F1/lab" ]; then
-    die "Nothing is deployed on this car. Run pixi run deploy on your laptop."
+    die "Nothing is deployed on $HOSTNAME. Run pixi run deploy on your laptop."
 fi
 
 # Hold a global lock until this process and every child exits.
-[ -e "$LOCK" ] || die "This car's lock file is missing. Ask a TA to re-run the setup."
+[ -e "$LOCK" ] || die "$HOSTNAME's lock file is missing. Ask a TA to re-run the setup."
 exec 9<"$LOCK"
 flock -n 9 ||
-    die "Someone is using this car. Try again when they're done."
+    die "Someone is using $HOSTNAME. Try again when they're done."
 
 # Stop both on Ctrl-C and wait for them. ros2 launch only shuts down cleanly on
 # SIGINT, so convert SIGHUP and SIGTERM to SIGINT. After 5s, kill anything

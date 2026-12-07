@@ -20,9 +20,9 @@ die() {              # die <error message>
 }
 
 # Pairing needs someone at the controller, so it only runs in a terminal.
-[[ ! -t 0 ]] && die "setup-controller needs a terminal. Run it at the car or over ssh -t."
+[[ ! -t 0 ]] && die "setup-controller needs a terminal. Run it at $HOSTNAME or over ssh -t."
 
-bluetoothctl power on || die "Bluetooth didn't start. Reboot the car and try again."
+bluetoothctl power on || die "Bluetooth didn't start. Reboot $HOSTNAME and try again."
 
 if prompt 'Forget all paired devices first? [y/N]' n; then
     if bluetoothctl remove '*'; then        # quoted so the shell doesn't glob

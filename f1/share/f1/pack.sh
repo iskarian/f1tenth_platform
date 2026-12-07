@@ -31,7 +31,7 @@ OUT=.pack
 # either a package.xml or a directory with a pixi.toml (such as a wrapper for
 # a package from git). Paths can't have spaces.
 pkgs=$(grep -v '^[[:space:]]*#' pixi.toml | sed -n 's/.*{ path = "\([^"]*\)".*/\1/p')
-[ -n "$pkgs" ] || { echo "pixi.toml has no path dependencies." >&2; exit 1; }
+[ -n "$pkgs" ] || { echo "!! pixi.toml has no path dependencies." >&2; exit 1; }
 
 rm -rf "$OUT"
 mkdir "$OUT"

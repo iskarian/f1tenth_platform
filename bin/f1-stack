@@ -21,6 +21,7 @@ fi
 # Read the per-user ROS environment, since this isn't a login shell.
 ros_env=/etc/f1tenth/ros-env/$(id -un)
 if [ -f "$ros_env" ]; then
+    # shellcheck source=/dev/null
     source "$ros_env"
 fi
 
@@ -30,13 +31,13 @@ fi
 LOCK=/run/lock/f1tenth.lock
 if [ "$(readlink /proc/$$/fd/9 2>/dev/null)" != "$LOCK" ]; then
     if [ ! -e "$LOCK" ]; then
-        echo "!! This car's lock file is missing. Ask a TA to re-run the setup." >&2
+        echo "!! $HOSTNAME's lock file is missing. Ask a TA to re-run the setup." >&2
         exit 1
     fi
     exec 9<"$LOCK"
 fi
 if ! flock -n 9; then
-    echo "!! Someone is using this car. Try again when they're done." >&2
+    echo "!! Someone is using $HOSTNAME. Try again when they're done." >&2
     exit 1
 fi
 
