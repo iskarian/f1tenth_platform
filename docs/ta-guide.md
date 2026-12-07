@@ -37,20 +37,21 @@ The Jetson Orin dev kit does not come with an operating system pre-installed, so
 10. Set the username to `f1`, and record the password you enter.
 11. When the wizard asks for a network, pick the one that gives the Jetson internet if possible. This choice is only for the first-time setup. Our setup replaces it later.
     - **Wi-Fi:** select `wlP1p1s0`.
-    - **Wired ethernet:**: select `enP8p1s0`. 
+    - **Wired ethernet:** select `enP8p1s0`.
     - **Your laptop's internet:** connect the USB-C cable and [share your laptop's internet](#share-internet-from-your-laptop-or-phone) with the Jetson. Then select `usb0`.
-   
-     If the automatic configuration fails, choose *Configure network manually*. If you gave your laptop's interface to the Jetson the address `192.168.90.1/24`, enter:
-     - IP address: `192.168.90.2` (or any other number from 2 to 254)
-     - Netmask: `255.255.255.0`
-     - Gateway: `192.168.90.1`
-     - Name server addresses: `8.8.8.8`
+
+      If the Jetson doesn't get an address on its own, choose *Configure network manually*. Give it an address next to your laptop's address on the USB-C interface (check it with `ip addr`). For example, Ubuntu's *Shared to other computers* gives your laptop `10.42.0.1/24`, so enter:
+
+      - IP address: `10.42.0.2` (or any other number from 2 to 254)
+      - Netmask: `255.255.255.0`
+      - Gateway: `10.42.0.1` (your laptop)
+      - Name server addresses: `8.8.8.8`
     - **No internet:** select any connection (such as `enP8p1s0`), wait for it to check for a connection, then choose to skip the network configuration.
 
     Note that if the Jetson can reach your laptop but not the internet, the wizard carries on anyway, and finishes the setup offline.
 
-11. Set the hostname to a unique name for the car (no spaces or punctuation). Leave the domain name blank. 
-12. When you are presented with a login prompt, the install is complete. Continue on to configuring the system.
+12. Set the hostname to a unique name for the car (no spaces or punctuation). Leave the domain name blank.
+13. When you are presented with a login prompt, the install is complete. Continue on to configuring the system.
 
 ### Configure the system
 
@@ -58,9 +59,9 @@ This repository provides a script which automates most of the tedious initial an
 
 The following steps will assume you gave the car the hostname `vader`; substitute the hostname you entered above.
 
-1. Connect the Jetson to your laptop with the USB-C cable. You will then be able to access the Jetson at the fixed IP address `192.168.55.1` and (sometimes by the hostname you entered in the initial install above, depending on your laptop's configuration).
+1. Connect the Jetson to your laptop with the USB-C cable. You will then be able to access the Jetson at the fixed IP address `192.168.55.1` and (sometimes) by the hostname you entered in the initial install above, depending on your laptop's configuration.
    
-   > Check: Open a terminal and `ssh f1@192.168.55.1`. If you are connected, you will see a prompt asking you to accept the host key. If you do not, you can try [manually setting your interface's IP address](#usb-c-manual-setup) following the instructions in [Connect via USB-C](#connect-via-usb-c) so you can see the Jetson.  
+   > Check: Open a terminal and `ssh f1@192.168.55.1`. If you are connected, you will see a prompt asking you to accept the host key. If you do not, you can try [manually setting your interface's IP address](#usb-c-manual-setup) following the instructions in [Connect via USB-C](#connect-via-usb-c) so you can see the Jetson.
 
 2. If you can, share your laptop's internet with it so the system can perform an initial update. See [Share internet from your laptop or phone](#share-internet-from-your-laptop-or-phone) for further instructions. If you cannot give it internet access now, you can always do so later and re-run the setup.
    
@@ -84,7 +85,7 @@ The following steps will assume you gave the car the hostname `vader`; substitut
    ./remote-setup.sh vader --addr 192.168.x.x
    ```
 
-6. Follow the prompts. You may be asked for the `f1` password to add your SSH key to the `f1` account or to set up `sudo` access. After that, neither this script nor ssh will ask for the password. 
+6. Follow the prompts. You may be asked for the `f1` password to add your SSH key to the `f1` account or to set up `sudo` access. After that, neither this script nor ssh will ask for the password.
    
    The setup will offer to pair a controller. If you don't have one now, answer `n` to "Pair a PS4 or PS5 controller now?". Run `setup-controller` on the Jetson at any time to do it later (see [Change the controller](#change-the-controller)).
    
@@ -114,7 +115,7 @@ ip addr
 
 The Jetson shows up as a new `enp...` or `usb0` interface. If there is no `192.168.55.100` address listed on that interface, you'll have to give it one.
 
-- **Ubuntu (GUI):** *Settings* → *Network* → the new wired connection → *IPv4* → *Manual*. Address `192.168.55.100`, netmask `255.255.255.0`, no gateway. 
+- **Ubuntu (GUI):** *Settings* → *Network* → the new wired connection → *IPv4* → *Manual*. Address `192.168.55.100`, netmask `255.255.255.0`, no gateway.
 
 - **Linux (other):** with the new interface name instead of `IFACE`:
   
@@ -142,7 +143,7 @@ The hostname works over USB-C and over Wi-Fi (if the network allows mDNS). If `v
 
 With your laptop connected via the USB-C port on the Jetson:
 
-- **Ubuntu (GUI):** *Settings* → *Network* → the Jetson's wired connection → *IPv4* → check *Shared to other computers*. 
+- **Ubuntu (GUI):** *Settings* → *Network* → the Jetson's wired connection → *IPv4* → check *Shared to other computers*.
 
 - **Linux (other):** enable IP forwarding and NAT from the Jetson's interface to your internet interface. First, enable IP forwarding and Network Address Translation (NAT):
   
@@ -161,7 +162,7 @@ With your laptop connected via the USB-C port on the Jetson:
 
 - **Windows:**
   
-  1. Click Control Panel -> Network and Internet -> Network Connections.
+  1. Click *Control Panel* → *Network and Internet* → *Network Connections*.
   2. Edit the "Remote NDIS Compatible Device" interface and configure "Property".
   3. Ensure that the IP address is 192.168.55.100.
   4. In Network Connections, edit the interface of your public interface and configure "Property".
@@ -171,7 +172,7 @@ With your laptop connected via the USB-C port on the Jetson:
 Or, with your phone connected via the USB-C port on the Jetson:
 
 - **Android:** enable *USB tethering*.
-- **iPhone**: follow [the official instructions](https://support.apple.com/guide/iphone/share-your-internet-connection-iph45447ca6/ios).
+- **iPhone:** follow [the official instructions](https://support.apple.com/guide/iphone/share-your-internet-connection-iph45447ca6/ios).
 
 ## Setting up for a semester
 
@@ -195,15 +196,17 @@ Each team has one account on one car and a unique `ROS_DOMAIN_ID` (0 to 100). Si
 
 2. Re-run `./remote-setup.sh CAR` for each car. Your laptop must be on the same Wi-Fi network as the car, or connected via USB-C.
 
-3. Give each team their username, car, domain ID, and `DEFAULT_TEAM_PASS`. They must change the password at first login. The environment variable `ROS_DOMAIN_ID` must be set to their domain ID in order to see the car's topics on their laptops.
+3. Give each team their username, car, domain ID, and `DEFAULT_TEAM_PASS`. They must change the password at first login.
 
 **Add and remove team accounts only through `TEAMS`.** Setup deletes any student account that is no longer in `TEAMS`, including any you may create on the car manually.
 
-### Make a lab starter
+### Make a lab template
 
-Each lab's starter repo needs a `pixi.toml`, `tools/pack.sh` and `tools/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a starter](student-guide.md#start-a-lab-without-a-starter). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`. `f1 init` also saves the simulator's RViz layout as `config/lab.rviz`, which `pixi run rviz` opens. Replace it with the lab's own layout if it has one.
+Each lab's template repo needs a `pixi.toml`, `tools/pack.sh` and `tools/deploy.sh`, so students can run it in the simulator and send it to the car. `f1 init` writes all three from the package's `package.xml`. Install it and run it in the lab repo, as in [Start a lab without a template](student-guide.md#start-a-lab-without-a-template). Then set the `go` and `drive` tasks to the lab's launch files, run `pixi install`, and commit everything, including `pixi.lock`. `f1 init` also saves the simulator's RViz layout as `config/lab.rviz`, which `pixi run rviz` opens. Replace it with the lab's own layout if it has one.
 
 Note that `f1 init` only writes the first package into `pixi.toml`. Add the others by hand (see [Add another package of your own](student-guide.md#add-another-package-of-your-own)).
+
+A template saves every team this setup, but it is optional. If a lab has no template, students can run `f1 init` on their own package instead.
 
 ### Test the stack
 
@@ -225,9 +228,7 @@ ros2 topic echo /scan --once
 
 Then turn on the controller and test movement. If the controller is not paired, run `setup-controller` on the car. For the controls, see [Driving controls](#driving-controls).
 
-### Run the stack on the car
-
-<!-- TODO f1: Students run the stack with `f1 ready` and `f1 go` (see [How to run on the car](student-guide.md#how-to-run-on-the-car)). Each team's stack runs as a systemd user service, which holds the car's lock, so only one team drives at a time. -->
+### Change the stack's config
 
 Each part of the stack has a config file. Temporarily give your own with launch arguments:
 
@@ -237,15 +238,13 @@ f1-stack vesc_config:=/home/f1/vesc.yaml
 
 The arguments are `vesc_config`, `sensors_config`, `joy_config`, and `mux_config`. The defaults are in `f1tenth_system/f1tenth_stack/config`. `f1-run` (what students run with `pixi run drive`) always starts the stack with the defaults.
 
-To update the defaults, change them, push, update the `STACK_REPO` and/or `STACK_BRANCH`, and re-run `remote-setup.sh`. To use the checkout on your laptop at `/home/me/f1tenth_system`, set `STACK_REPO` to `file:///home/me/f1tenth_system`. Note that your changes must be committed, even when using a local checkout.
+To change the defaults, see [Modify the stack?](#modify-the-stack).
 
 <!-- TODO: untested with real hardware plugged in -->
 
 ### Free a car
 
 A team's stack stops when they press Ctrl-C, or within about a minute of their connection dropping. **If a car stays taken, or anything is left running on it, restart the car.** That is the fix for any leftover process.
-
-<!-- TODO f1: A team's stack stops on its own 10 minutes after their last `f1` command, or when they run `f1 stop-all`. If a car stays taken, restart it. -->
 
 ## How do I...
 
@@ -279,13 +278,13 @@ The setup asks whether to forget the old controllers first, then it will guide y
 
 ### Modify the stack?
 
-To update the stack, 
+Clone the stack, with `STACK_REPO` and `STACK_BRANCH` from `config` (see [`config` file reference](#config-file-reference)):
 
 ```shell
 git clone STACK_REPO -b STACK_BRANCH
 ```
 
-where `STACK_REPO` and `STACK_BRANCH` are the values in `config` (see [`config` file reference](#config-file-reference)). Make your changes and commit them. If you have commit access, push them and re-run `remote-setup.sh`. To use a checkout on your laptop at `/home/me/f1tenth_system` instead, update `STACK_REPO` to `file:///home/me/f1tenth_system`. 
+Make your changes and commit them. If you have commit access, push them and re-run `remote-setup.sh`. To use a checkout on your laptop at `/home/me/f1tenth_system` instead, update `STACK_REPO` to `file:///home/me/f1tenth_system`.
 
 **Your changes must be committed first**, even when using a local checkout.
 
@@ -306,6 +305,7 @@ Setup installs these on every car:
 - `wifi-connect`: joins a Wi-Fi network until reboot. See [Change the Wi-Fi network](#change-the-wi-fi-network).
 - `setup-controller`: pairs a PS4 or PS5 controller. See [Change the controller](#change-the-controller).
 - `pixi-unpack`: unpacks the environments that students send.
+
 ## Troubleshooting
 
 ### Controller doesn't work
@@ -360,9 +360,9 @@ This happens because there is no battery to keep the time while the Jetson is of
 - VESC: symlinked to `/dev/sensors/vesc`.
 - Controller: `/dev/input/js0`.
 
-**Boot in recovery mode**: Put a jumper across pins 9 and 10.
+**Boot in recovery mode:** Put a jumper across pins 9 and 10.
 
-**Restart while on**: Put a jumper across pins 7 and 8.
+**Restart while on:** Put a jumper across pins 7 and 8.
 
 ### UART connection
 
@@ -424,19 +424,15 @@ Check it with `ls /dev/input/js0` and `evtest` (see [Controller doesn't work](#c
 
 ### How the stack is set up for students
 
-- The car stack is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by all teams. `f1-stack` runs it.
-- Each team account has `/etc/f1tenth/ros-env/TEAM`, which sets its `ROS_DOMAIN_ID`. It's owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` and `f1-run` read it directly.
-- **`ssh car 'cmd'` is not a login shell, so it does not set `ROS_DOMAIN_ID`.** Commands run through `f1-run` get it.
-- `pixi run deploy` sends a team's lab to `~/f1` on the car. `~/f1/pack` is the packed environment, `~/f1/env` and `~/f1/activate.sh` are the unpacked one (only unpacked again when the pack changed, or an earlier deploy stopped before unpacking), and `~/f1/lab` is the lab's files as git sees them (replaced on every deploy). Deploy sends nothing while the car's lock is held, and holds the lock while it unpacks and replaces the lab.
-- `pixi run drive` runs `ssh -tt TEAM@CAR f1-run COMMAND`. `f1-run` takes `/run/lock/f1tenth.lock` (which setup makes at each boot), starts `f1-stack`, waits 5 seconds, then runs `COMMAND` in `~/f1/lab` with the team's environment. Ctrl-C stops both and frees the car. A dropped connection does the same within about a minute, since an sshd drop-in closes dead sessions.
-- To clear what a team sent, remove `~TEAM/f1` as the admin account. Their next deploy sends it all again.
+This is what a team's commands do on the car, for when you need to debug a team's run or clean up after it.
 
-<!-- TODO f1:
-- The car stack is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by all teams. `f1-stack` runs it.
-- Each team account has `/etc/f1tenth/ros-env/TEAM`, which sets its `ROS_DOMAIN_ID`. It's owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` reads it directly.
-- **`ssh car 'cmd'` is not a login shell, so it does not set `ROS_DOMAIN_ID`.**
-- Team accounts get no interactive shell. `/etc/profile.d/f1tenth-gate.sh` logs them out and tells them to use `f1`. Commands over ssh still work, which is how `f1` runs. (A student can get around it with `ssh -t car bash`. It only guards against accidents.)
-- `f1 ready` sends a team's lab environment to `~/f1` on the car and unpacks it with `pixi-unpack`. It replaces the last one.
-- The team's stack and nodes run under process-compose, as the systemd user service `f1.service`. It holds `/run/lock/f1tenth.lock`, which setup makes at each boot.
-- A logind drop-in sets `UserStopDelaySec=10min`, so a team's service stops 10 minutes after their last ssh session closes. (It is on the `f1` branch, not main.)
--->
+- **The car stack** is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by every team. `f1-stack` runs it.
+- **Each team's `ROS_DOMAIN_ID`** is in `/etc/f1tenth/ros-env/TEAM`. It is owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` and `f1-run` read it directly. **`ssh vader 'cmd'` is not a login shell, so it does not set `ROS_DOMAIN_ID`.** Commands run through `f1-run` get it.
+- **`pixi run deploy`** sends the team's lab to `~/f1` on the car:
+  - `~/f1/pack` is the packed environment.
+  - `~/f1/env` and `~/f1/activate.sh` are the unpacked environment. Unpacking takes a while, so deploy only unpacks again when the pack changed, or when an earlier deploy stopped before unpacking.
+  - `~/f1/lab` is the lab's files, as git sees them. Deploy replaces it every time, so files the team deleted don't stick around.
+  
+  Deploy sends nothing while someone is using the car, and it holds the car's lock while it unpacks and replaces the lab.
+- **`pixi run drive`** runs `ssh -tt TEAM@CAR f1-run COMMAND`. `f1-run` takes the car's lock (`/run/lock/f1tenth.lock`, which setup makes at each boot), starts `f1-stack`, waits 5 seconds, then runs `COMMAND` in `~/f1/lab` with the team's environment. The lock is for the whole car, so it also stops a teammate on the same account. Ctrl-C stops both and frees the car. A dropped connection does the same within about a minute, since we configure sshd to close dead sessions.
+- **To clear what a team sent**, remove `~TEAM/f1` as the admin account. Their next deploy sends it all again.

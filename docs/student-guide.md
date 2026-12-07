@@ -1,10 +1,8 @@
 # Student guide
 
-<!-- f1 init is on main, in f1/. The other f1 commands are on the f1 branch. Not tested there: f1 setup, f1 sim, and the whole car side. -->
-
 You work on each lab in its own directory, with pixi. You run your lab in the simulator on your laptop, then send it to the car and run it there over `ssh`.
 
-<!-- TODO f1: You work on each lab in its own directory, with pixi and one command, `f1`. `f1` runs your lab in the simulator on your laptop, and sends it to the car and runs it there. -->
+pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `rosdep`. In pixi, each environment is self-contained, so each lab has *its own environment*, and an old lab keeps working when a new one changes. See [Using Pixi for Robotics](https://pixi.prefix.dev/latest/robotics/) for a brief ROS-focused introduction, or [First Workspace](https://pixi.prefix.dev/latest/first_workspace/) for general usage information.
 
 Note that this course supports Linux. WSL may work, but you are on your own. macOS isn't supported, since packing a lab for the car needs Linux.
 
@@ -29,11 +27,13 @@ Once, before your first lab:
    ```
    
    If your laptop sees `vader`, you will get a prompt like this:
-   ```shell
+
+   ```text
    The authenticity of host 'vader.local (192.168.88.104)' can't be established.
    ED25519 key fingerprint is: SHA256:ASfvjjFyNGYcKpgLIl6rJ9FIsGmihFzQ85c0tP3T7Hw
    Are you sure you want to continue connecting (yes/no/[fingerprint])?
    ```
+
    Enter `yes`, and you will be logged into the car.
    
    **The first time your team logs in, you must change the team's password.** Enter the current one, then a new one. Give the new password to the rest of your team.
@@ -46,41 +46,18 @@ Once, before your first lab:
    ssh-copy-id team1@vader.local
    ```
 
-<!-- TODO f1:
-2. Install `f1`:
-
-   ```shell
-   pixi global install --git TODO-URL --subdirectory f1
-   ```
-
-   To update it later, run `pixi global update`.
-
-3. Make a directory for your labs, and set up your car there:
-
-   ```shell
-   mkdir labs && cd labs
-   f1 setup
-   ```
-
-   It asks for the car's address (for example `vader.local`) and your team account. Your TA gives you both, and the team's first password. Then it copies your SSH key to the car (it makes a key first if you don't have one). **The first time your team logs in, you must change the team's password.** `f1 setup` walks you through it.
-
-`f1 setup` saves the car and team in a file named `.f1`. Every `f1` command looks for it in the current directory, then in the directories above it, so every lab under `labs` uses it. To use a different car for one lab, run `f1 setup` in that lab's directory.
--->
-
-Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `rosdep`. In Pixi, each environment is self-contained, so each lab has *its own environment*, and an old lab keeps working when a new one changes. See [Using Pixi for Robotics](https://pixi.prefix.dev/latest/robotics/) for a brief ROS-focused introduction, or [First Workspace](https://pixi.prefix.dev/latest/first_workspace/) for general usage information.
-
 ## Start a lab
 
-1. Clone the lab's starter repo, and go into it. Your TA gives you its URL (`STARTER_URL` here):
+1. Clone the lab's template repo, and go into it. Your TA gives you its URL (`TEMPLATE_URL` here):
    
    ```shell
-   git clone STARTER_URL lab1
+   git clone TEMPLATE_URL lab1
    cd lab1
    ```
    
-   <!-- TODO: the starter repos don't exist yet. Put a real URL here once they do. -->
+   <!-- TODO: the template repos don't exist yet. Put a real URL here once they do. -->
 
-   If the starter has no `pixi.toml`, set it up with `f1 init` first (see [Start a lab without a starter](#start-a-lab-without-a-starter)), then continue here.
+   If the template has no `pixi.toml`, set it up with `f1 init` first (see [Start a lab without a template](#start-a-lab-without-a-template)), then continue here.
 
 2. Install the environment, then commit `pixi.lock` with your lab:
    
@@ -101,7 +78,7 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
    ROS_DOMAIN_ID = "1"
    ```
    
-   Commit them with the lab, so your teammates get them too. To use another car, change `CAR`.
+   Commit them with the lab, so your teammates get them too.
 
 4. Open a pixi shell:
    
@@ -113,7 +90,7 @@ Pixi is a package manager based on Conda, like `apt` or `pip`, and it replaces `
    
    You can also run any command in a one-time pixi shell with `pixi run`, for example `pixi run rviz2`. Each new terminal needs its own `pixi shell` (or `pixi run`). To have your editor see the environment too, see [Use an editor with the lab's environment](#use-an-editor-with-the-labs-environment).
 
-The starter comes with:
+The template comes with:
 
 - `pixi.toml`: the lab's environment and tasks, for your laptop and the car.
 - `tools/pack.sh`: packs the lab for the car. `pixi run deploy` and `pixi run drive` run it when the lab has changed.
@@ -145,7 +122,7 @@ So pixi builds it with the ROS build tools and installs it into the lab's enviro
 
 A pixi shell that is already open doesn't see your changes. Run `pixi install` in it, use `pixi run go`, which rebuilds first, or open a new pixi shell.
 
-### Start a lab without a starter
+### Start a lab without a template
 
 If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `tools/pack.sh`, `tools/deploy.sh`, the simulator's RViz layout as `config/lab.rviz`, and `tools/particle_filter/pixi.toml` for labs that use particle_filter.
 
@@ -166,14 +143,11 @@ If your lab doesn't come with a `pixi.toml`, `f1 init` writes one, with `tools/p
    
    It uses the first `*/package.xml` it finds. If the lab has more than one package, name the one to run (`f1 init my_pkg`), then add the others by hand (see [Add another package of your own](#add-another-package-of-your-own)).
 
-3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs). `f1 init` also writes placeholder team settings (`team1`, `vader.local`, `1`), which you set in step 3 of Start a lab.
+3. **Edit the `go` and `drive` tasks in `pixi.toml`.** Both launch `launch.py` from your package, which may not be the name of your launch file. See [Change what `go` runs](#change-what-go-runs). `f1 init` also writes placeholder team settings (`team1`, `vader.local`, `1`), which you set in [step 3 of Start a lab](#start-a-lab).
 
 4. Commit `pixi.toml`, `tools/`, `config/` and `.gitignore` with your lab.
 
 Then continue from step 2 of [Start a lab](#start-a-lab).
-
-<!-- TODO f1: `f1 sim` and `f1 go` both start the `go` task. -->
-
 
 ## Run your first project locally
 
@@ -211,18 +185,6 @@ pixi run rviz
 
 It starts in the background, so you can keep using the terminal, and it keeps running after you close it. It opens the lab's layout, `config/lab.rviz`. **Remember to save your changes to the layout when you make them** (*File* → *Save Config*), and commit them with your lab. If RViz doesn't appear, its output is in `.pixi/rviz.log`.
 
-<!-- TODO f1:
-Run it in the simulator:
-
-```shell
-f1 sim
-```
-
-This starts the simulator, waits until it publishes `/scan`, then starts your `go` task. Both run in one window, with a log for each. The simulator opens Foxglove in your browser to visualize your robot! The simulator's topics stay on your laptop, so you won't see other teams' robots (or drive them).
-
-Anything after `f1 sim` is added to the end of the `go` task (`f1 sim speed:=2.0`).
--->
-
 ## How to run on the car
 
 Your laptop must be on the same Wi-Fi network as the car. Run these in the lab directory. They use the car and team account from `pixi.toml`.
@@ -237,7 +199,7 @@ Your laptop must be on the same Wi-Fi network as the car. Run these in the lab d
    
    The first time, it sends about 300 MB. After that, it only sends what changed. **Packing needs internet on your laptop**, the first time and whenever your lab changes.
 
-2. Turn on the controller: press the PS button until its light comes on. It's connected to the car when the light stops flashing and stays solid.
+2. Turn on the controller. Press the PS button until its light comes on. It's connected to the car when the light stops flashing and stays solid.
 
 3. Hold R1 on the controller to let your node drive. Let go to stop. See [Driving controls](#driving-controls).
 
@@ -251,19 +213,6 @@ To send your lab without running it, use `pixi run deploy`.
 
 `tools/deploy.sh` lists the commands it runs, if you want to run them by hand.
 
-<!-- TODO f1:
-1. Send your lab to the car with `f1 ready`. This builds your packages for the car, sends the lab's whole environment, and starts the car's stack. The first time, it sends about 300 MB. After that, it only sends what changed. **This needs internet on your laptop**, the first time and whenever your dependencies change.
-2. Start your nodes with `f1 go`. This starts the stack if it isn't running, then starts (or restarts) your `go` task on the car. It shows the stack and your nodes, each with its log. As with `f1 sim`, anything after `f1 go` is added to the `go` task (`f1 go speed:=2.0`).
-3. Hold R1 on the controller to let your node drive.
-4. When you're done, run `f1 stop-all`.
-
-- **`f1 ready` replaces what your team had on the car.** Each team has one place on the car, and the last `f1 ready` wins, from any lab and any teammate.
-- **Quitting the `f1 go` view leaves everything running**, and so does losing Wi-Fi. Run `f1 go` again to see it.
-- `f1 stop` stops your nodes. The stack keeps running, and the car stays yours.
-- `f1 stop-all` stops your nodes and the stack, and frees the car for other teams.
-- If you forget, everything stops 10 minutes after your last `f1` command finishes.
--->
-
 ### Driving controls
 
 With the stack running and a controller paired:
@@ -274,13 +223,7 @@ With the stack running and a controller paired:
 
 ### Sharing a car
 
-One team uses a car at a time. If someone is using the car (another team, or a teammate), `pixi run deploy` and `pixi run drive` tell you and stop, before sending anything. Try again when they're done, or use another car. If nobody is using it and it stays taken, ask a TA to restart it.
-
-<!-- TODO f1:
-If another team has it, `f1` tells you who.
-
-If they've left and it stays taken, ask a TA to restart it.
--->
+One team uses a car at a time. If someone is using the car (another team, or a teammate), `pixi run deploy` and `pixi run drive` tell you and stop, before sending anything. Try again when they're done. If nobody is using it and it stays taken, restart it with the switch on the car.
 
 ### Seeing your robot
 
@@ -310,18 +253,6 @@ All the commands, run in the lab directory. In a pixi shell, you can leave out `
 | `pixi run deploy`                                           | Pack the lab if it changed, and send it.      |
 | `pixi run drive`                                            | Deploy, then run the stack and your nodes.    |
 | `ssh -tt TEAM@CAR f1-run COMMAND`                           | Run the stack and `COMMAND` on the car.       |
-
-<!-- TODO f1:
-| Command           | What it does                                                               |
-| ----------------- | -------------------------------------------------------------------------- |
-| `f1 setup`        | Save the car and team account, and copy your SSH key to it.                |
-| `f1 init [PKG]`   | Write `pixi.toml` for the package in `PKG` (or the first `*/package.xml`). |
-| `f1 sim [ARG]...` | Start the simulator, then the `go` task, on your laptop.                   |
-| `f1 ready`        | Send this lab to the car and start the stack.                              |
-| `f1 go [ARG]...`  | Start the `go` task on the car, and show it and the stack.                 |
-| `f1 stop`         | Stop the `go` task on the car. The stack keeps running.                    |
-| `f1 stop-all`     | Stop the `go` task and the stack, and free the car for other teams.        |
--->
 
 ### Use an editor with the lab's environment
 
@@ -389,8 +320,6 @@ drive = { cmd = "ssh -tt $TEAM@$CAR f1-run ros2 launch my_pkg launch.py ttc_thre
 
 `drive` runs one command on the car. To run several nodes there, put them in a launch file. (`go` can run several commands joined with `&`, but `drive` can't.) Use paths relative to the lab directory in `drive`, not `$PWD`, since `$PWD` is your laptop's directory.
 
-<!-- TODO f1: Note that `go` must be a plain command. It can't use pixi's task arguments (`{{ arg }}`), since the car has no pixi. -->
-
 ### Add a dependency
 
 Add it to your package's `package.xml`, as in any ROS package, with the package's rosdep key. pixi reads `package.xml` and installs the matching packages on your laptop and the car, the next time you run `pixi install`, `pixi run` or `pixi shell`. You don't need to add it to `pixi.toml`.
@@ -424,7 +353,7 @@ pack = { cmd = "bash tools/pack.sh", inputs = ["pixi.toml", "pixi.lock", "tools/
 
 Some labs use a ROS package that isn't on the package channels, such as [particle_filter](https://github.com/f1tenth/particle_filter). You don't clone it. pixi builds it from git, for your laptop and for the car.
 
-For particle_filter, `f1 init` already wrote the package for it, `tools/particle_filter/pixi.toml`. To use it, uncomment this line in `[dependencies]` in `pixi.toml`, then run `pixi install`:
+For particle_filter, your lab already has `tools/particle_filter/pixi.toml` (from the template or `f1 init`). To use it, uncomment this line in `[dependencies]` in `pixi.toml`, then run `pixi install`:
 
 ```toml
 ros2-particle-filter = { path = "tools/particle_filter" }
@@ -442,15 +371,15 @@ branch = "jazzy-rmgpu"
 
 [package.build.config]
 distro = "jazzy"
-# rosdep keys that pixi doesn't know yet
+# rosdep keys that pixi doesn't know yet.
 extra-package-mappings = [
   { cython3 = { conda = ["cython"] } },
   { python3-dev = { conda = ["python"] } },
 ]
 
 # range_libc's CMakeLists.txt adds -march=native, which the car's compiler
-# rejects when it builds on your laptop. The last -march wins. CUDAARCHS is
-# the car's GPU (Orin).
+# rejects when it builds on your laptop. The last -march wins. CUDAARCHS 87
+# is the car's GPU (Orin).
 [package.build.target.linux-aarch64.config]
 env = { CXXFLAGS = "-march=armv8.2-a", CUDAARCHS = "87" }
 
@@ -535,10 +464,3 @@ ros2 run my_pkg safety_node --ros-args --params-file config/params.yaml
 
 A relative path is read from where the command runs, so run these from the lab directory.
 
-<!-- TODO f1:
-### See the car's logs after you quit
-
-```shell
-ssh team1@vader.local journalctl --user -u f1
-```
--->
