@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Automatically installed by f1tenth_platform
-# Run the stack and a command from the team's deployed lab, in one terminal.
+# Run the system stack and a deployed lab interleaved in one terminal.
 
 set -euo pipefail
 
@@ -25,19 +25,15 @@ if [ ! -f "$F1/activate.sh" ] || [ ! -d "$F1/lab" ]; then
     die "Nothing is deployed on this car. Run pixi run deploy on your laptop."
 fi
 
-# One team at a time. Hold the car's lock for the whole run. The children
-# inherit the lock, so it stays held until they've all exited.
-[ -e "$LOCK" ] || die "This car's lock file is missing. Ask a TA to run remote-setup.sh."
+# Hold a global lock until this process and every child exits.
+[ -e "$LOCK" ] || die "This car's lock file is missing. Ask a TA to re-run the setup."
 exec 9<"$LOCK"
 flock -n 9 ||
-    die "Someone is using the car (another team, or a teammate). Try again when they're done, or use another car."
+    die "Someone is using this car. Try again when they're done."
 
-# Stop both, and wait for them. ros2 launch only shuts down cleanly on SIGINT,
-# so on a dropped connection (SIGHUP) or a SIGTERM, send SIGINT to the whole
-# process group. Ctrl-C has already sent it. The children ignore SIGHUP for the
-# same reason. A node that ignores SIGINT would hold the car forever, so kill
-# whatever is left after 5 s. The killer closes the lock first, so it doesn't
-# hold the car itself.
+# Stop both on Ctrl-C and wait for them. ros2 launch only shuts down cleanly on
+# SIGINT, so we convert SIGHUP/SIGTERM to SIGINT. After 5s, kill anything that's
+# still running, which closes the lock.
 stack='' cmd=''
 stop() {
     trap '' INT TERM HUP
@@ -53,12 +49,14 @@ trap 'stop; exit 143' TERM
 
 # Line-buffer both, so their lines interleave cleanly
 export PYTHONUNBUFFERED=1
+# Start the stack first, then wait a few seconds for it to start
 (trap '' HUP; exec env --default-signal=INT stdbuf -oL -eL f1-stack) &
 stack=$!
-# In the background, so a signal doesn't wait for the sleep to end
+# Sleep/wait in the background so a signal doesn't wait for the sleep to end
 sleep "$STACK_DELAY" &
 wait $! || true
 
+# Start the lab. Make sure we're in the lab directory so relative paths work.
 ros_env=/etc/f1tenth/ros-env/$(id -un)
 (
     set +eu

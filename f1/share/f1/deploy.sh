@@ -31,7 +31,7 @@ on_car() {
     rc=0
     ssh "$car" "$@" || rc=$?
     if [ "$rc" -eq 3 ]; then
-        echo "Someone is using the car (another team, or a teammate running pixi run drive). Nothing was sent. Try again when they're done, or use another car." >&2
+        echo "Someone is using this car (another team, or a teammate running pixi run drive). Nothing was sent. Try again when they're done, or use another car." >&2
         exit 1
     fi
     [ "$rc" -eq 0 ] || exit "$rc"

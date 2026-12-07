@@ -24,8 +24,8 @@ if [ -f "$ros_env" ]; then
     source "$ros_env"
 fi
 
-# One team at a time. f1-run passes the car's lock on fd 9, and holds it.
-# Run alone, f1-stack takes the lock itself, and holds it until it exits.
+# Hold a global lock until this process and every child exits.
+# This script may be called by f1-run, which takes the lock first, so let f1-run hold it.
 LOCK=/run/lock/f1tenth.lock
 if [ "$(readlink /proc/$$/fd/9 2>/dev/null)" != "$LOCK" ]; then
     if [ ! -e "$LOCK" ]; then
@@ -35,7 +35,7 @@ if [ "$(readlink /proc/$$/fd/9 2>/dev/null)" != "$LOCK" ]; then
     exec 9<"$LOCK"
 fi
 if ! flock -n 9; then
-    echo "!! Someone is using the car. Try again when they're done." >&2
+    echo "!! Someone is using this car. Try again when they're done." >&2
     exit 1
 fi
 
