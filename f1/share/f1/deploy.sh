@@ -8,9 +8,10 @@
 # lock), since replacing the environment or the lab under running nodes can
 # crash them. That includes a teammate, who shares the team account.
 #
-# By hand, while nobody is driving, this is:
-#   rsync -a --delete --filter='P cache/' .pack/env/ TEAM@CAR:f1/pack/
-#   ssh TEAM@CAR 'rm -rf f1/env f1/activate.sh && pixi-unpack f1/pack -o f1'
+# If you have to deploy without this script:
+#   ssh TEAM@CAR 'mkdir -p f1-deploys/a && ln -sfT f1-deploys/a f1'
+#   rsync -a --delete --filter='P cache/' .pack/env/ TEAM@CAR:f1-deploys/pack/
+#   ssh TEAM@CAR 'rm -rf f1/env f1/activate.sh && pixi-unpack f1-deploys/pack -o f1-deploys/a'
 #   ssh TEAM@CAR 'rm -rf f1/lab && mkdir f1/lab'
 #   git ls-files -co --exclude-standard | rsync -a --files-from=- . TEAM@CAR:f1/lab/
 #
@@ -39,31 +40,37 @@ host=$(ssh "$car" hostname)
 
 # Check the lock before sending anything, and make a place for the lab's files.
 on_car 'exec 9</run/lock/f1tenth.lock && { flock -n 9 || exit 3; } &&
-    mkdir -p f1 && rm -rf f1/lab.new && mkdir f1/lab.new'
+    mkdir -p f1-deploys && rm -rf f1-deploys/lab.new && mkdir f1-deploys/lab.new'
 
 echo "==> Sending the lab to $TEAM@$host."
 
-# 1. The environment. pixi-unpack leaves a cache in f1/pack, so keep it, or
-#    every unpack starts from scratch (about 15s instead of 4s).
-rsync -a --delete --filter='P cache/' .pack/env/ "$car:f1/pack/"
+# 1. The environment. pixi-unpack leaves a cache in f1-deploys/pack, so keep
+#    it, or every unpack starts from scratch (about 15s instead of 4s).
+rsync -a --delete --filter='P cache/' .pack/env/ "$car:f1-deploys/pack/"
 
 # 2. The lab's files, as git sees them, so the car has your launch files and
-#    configs. They go to f1/lab.new first, and replace f1/lab below, so files
-#    from an earlier lab, or files you deleted, don't stay behind.
-git ls-files -co --exclude-standard | rsync -a --files-from=- . "$car:f1/lab.new/"
+#    configs. Send them to a new directory, so files from an earlier lab, or
+#    files you deleted, don't stay behind.
+git ls-files -co --exclude-standard | rsync -a --files-from=- . "$car:f1-deploys/lab.new/"
 
-# 3. Unpack and swap in the lab while holding the car's lock, so nobody
+# 3. Unpack and switch to the new lab while holding the car's lock, so nobody
 #    starts driving halfway through. It unpacks every time, since an
 #    unchanged pack unpacks from the cache.
+#
+#    f1 links to f1-deploys/a or f1-deploys/b. Unpack directly to the other
+#    one, since the environment holds absolute paths.
 on_car 'bash -s' <<'EOF'
 set -e
 exec 9</run/lock/f1tenth.lock
 flock -n 9 || exit 3
 echo "==> Unpacking the environment on $(hostname)."
-rm -rf f1/env f1/activate.sh
-pixi-unpack f1/pack -o f1
-rm -rf f1/lab
-mv f1/lab.new f1/lab
+if [ "$(readlink f1)" = f1-deploys/a ]; then new=b; else new=a; fi
+rm -rf "f1-deploys/$new"
+pixi-unpack f1-deploys/pack -o "f1-deploys/$new"
+mv f1-deploys/lab.new "f1-deploys/$new/lab"
+# Write everything to disk before switching, in case the car loses power.
+sync -f f1-deploys
+ln -sfT "f1-deploys/$new" f1
 EOF
 
 echo "Deployed the lab to $TEAM@$host."

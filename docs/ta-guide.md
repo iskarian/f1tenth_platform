@@ -428,11 +428,11 @@ This is what a team's commands do on the car, for when you need to debug a team'
 
 - **The car stack** is unpacked to `/opt/f1tenth-unlv`. It is owned by root and shared by every team. `f1-stack` runs it.
 - **Each team's `ROS_DOMAIN_ID`** is in `/etc/f1tenth/ros-env/TEAM`. It is owned by root, so the team can read it but not change it. Login shells read it through `/etc/profile.d/ros-env.sh`, and `f1-stack` and `f1-run` read it directly. **`ssh vader 'cmd'` is not a login shell, so it does not set `ROS_DOMAIN_ID`.** Commands run through `f1-run` get it.
-- **`pixi run deploy`** sends the team's lab to `~/f1` on the car:
-  - `~/f1/pack` is the packed environment.
-  - `~/f1/env` and `~/f1/activate.sh` are the unpacked environment. Deploy unpacks them again every time. pixi-unpack keeps a cache in `~/f1/pack`, so an unchanged pack unpacks in about 4s.
-  - `~/f1/lab` is the lab's files, as git sees them. Deploy replaces it every time, so files the team deleted don't stick around.
+- **`pixi run deploy`** sends the team's lab to `~/f1-deploys` on the car:
+  - `~/f1-deploys/pack` is the packed environment. pixi-unpack keeps a cache in it, so an unchanged pack unpacks in about 4s.
+  - `~/f1-deploys/a` and `~/f1-deploys/b` each hold one deploy. `env` and `activate.sh` are the unpacked environment. `lab` is the lab's files, as git sees them.
+  - `~/f1` links to the one in use. Deploy replaces the other one, then switches the link. If a deploy fails, the last one still works.
   
-  Deploy sends nothing while someone is using the car, and it holds the car's lock while it unpacks and replaces the lab.
+  Deploy sends nothing while someone is using the car, and it holds the car's lock while it unpacks the environment and switches the link.
 - **`pixi run drive`** runs `ssh -tt TEAM@CAR f1-run COMMAND`. `f1-run` takes the car's lock (`/run/lock/f1tenth.lock`, which setup makes at each boot), starts `f1-stack`, waits 5 seconds, then runs `COMMAND` in `~/f1/lab` with the team's environment. The lock is for the whole car, so it also stops a teammate on the same account. Ctrl-C stops both and frees the car. A dropped connection does the same within about a minute, since we configure sshd to close dead sessions.
-- **To clear what a team sent**, remove `~TEAM/f1` as the admin account. Their next deploy sends it all again.
+- **To clear what a team sent**, remove `~TEAM/f1` and `~TEAM/f1-deploys` as the admin account. Their next deploy sends it all again.
