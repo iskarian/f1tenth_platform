@@ -9,7 +9,7 @@ It also provides a simplified workflow for student setup, testing deployment.
 
 ## What it does
 
-- **Student setup takes minutes, not hours.** Students install [pixi](https://pixi.prefix.dev), clone the first lab shell, run `pixi shell`, and have a fully-working ROS2 Jazzy environment with native performance, graphics and CUDA support. In the shell, `go` runs their package in a simulator, `deploy` sends their package and its dependencies to the car, and `drive` runs their package on the car.
+- **Student setup is fast.** Students install [pixi](https://pixi.prefix.dev), clone the first lab shell, run `pixi shell`, and have a fully-working ROS2 Jazzy environment with native performance, graphics and CUDA support. In the shell, `go` runs their package in a simulator, `deploy` sends their package and its dependencies to the car, and `drive` runs their package on the car.
 - **Reproducible environments.** With `pixi.lock` committed, every team member and every deployment runs the same package versions, without containerization. 
 - **Build on the laptop, run on the car.** `deploy` packs the team's workspace, `rsync`s to the car, unpacks it, and atomically switches them to the new environment. Students spend time on the car racing, not building. Pixi never runs on the car, so the performance is still native.
 - **Declarative provisioning.** One config file describes every car and every team. The setup scripts configure each car from first boot over the USB-C connection (updates, Wi-Fi with automatic rollback, team accounts). The scripts are idempotent, so you just re-run the setup after changing the config.
@@ -20,6 +20,7 @@ It also provides a simplified workflow for student setup, testing deployment.
 | Compute       | Jetson Xavier NX (end-of-life)                                               | Jetson Orin Nano                                                                       |
 | ROS2          | Foxy                                                                         | Jazzy                                                                                  |
 | Environment   | System-wide install or Docker                                                | RoboStack via pixi, nothing installed system-wide, environments don't touch each other |
+| Setup         | up to 3 weeks in some cases                                                  | one class session, about 1-3 hours                                                     |
 | Visualization | RViz over VNC                                                                | Foxglove or RViz directly on your machine                                              |
 | Deploy        | `scp` > `ssh` > `colon build` > `source install/setup.sh`                    | `pixi run deploy` on your machine                                                      |
 | Drive         | `ssh` > `ros2 launch stack stack_launch.py` > `ros2 launch my_pkg launch.py` | `pixi run drive` on your machine                                                       |
